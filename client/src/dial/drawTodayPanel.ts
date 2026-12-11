@@ -74,7 +74,7 @@ export function drawTodayPanel(
   const statsR = innerStart + 62;
   const statsEndR = statsR + 380;
   const rimInR = rDateNum - 48;
-  const timeR = statsEndR + (rimInR - statsEndR) * 0.38;
+  const timeR = statsEndR + (rimInR - statsEndR) * 0.22;
   const colW = 165;
   const lx = 0;
   const rx = colW + 16;
