@@ -72,7 +72,9 @@ export function drawTodayPanel(
   earthOrbitAngle: number,
 ) {
   const statsR = innerStart + 62;
-  const timeR = rDateNum - 132;
+  const statsEndR = statsR + 380;
+  const rimInR = rDateNum - 48;
+  const timeR = statsEndR + (rimInR - statsEndR) * 0.38;
   const colW = 165;
   const lx = 0;
   const rx = colW + 16;
