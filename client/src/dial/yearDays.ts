@@ -58,12 +58,16 @@ export function buildYearDays(
     const month = parts[1]! - 1;
     const day = parts[2]!;
 
-    const weekdayLabel = new Intl.DateTimeFormat("en-US", {
+    const weekdayShort = new Intl.DateTimeFormat("en-US", {
       timeZone,
       weekday: "short",
     }).format(probe);
+    const weekdayLabel = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      weekday: "long",
+    }).format(probe);
 
-    const weekdayIndex = WEEKDAYS.indexOf(weekdayLabel);
+    const weekdayIndex = WEEKDAYS.indexOf(weekdayShort);
 
     const entry: YearDay = {
       index: i,

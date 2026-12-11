@@ -170,7 +170,7 @@ export function drawDialTexture(
       ctx.font = '300 14.5px "Inter", sans-serif';
       ctx.fillStyle = isSelected
         ? "#f8fafc"
-        : dayData.weekday === "Sun" || dayData.weekday === "Sat"
+        : dayData.weekday === "Sunday" || dayData.weekday === "Saturday"
           ? "rgba(255,255,255,0.45)"
           : "rgba(255,255,255,0.65)";
       ctx.fillText(dayData.weekday, rDateDay, 0);
