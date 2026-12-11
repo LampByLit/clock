@@ -5,7 +5,7 @@ export function formatLocalTime(
 ): string {
   return new Intl.DateTimeFormat("en-GB", {
     timeZone,
-    hour: "2-digit",
+    hour: hour12 ? "numeric" : "2-digit",
     minute: "2-digit",
     second: "2-digit",
     hour12,
