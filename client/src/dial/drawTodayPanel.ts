@@ -73,8 +73,8 @@ function drawIsoCarouselLine(
 /** Earth e ≈ 0.0167; heliocentric perihelion direction (ecliptic), ~Jan 4. */
 const ORBIT_ECCENTRICITY = 0.01671;
 const PERIHELION_DIRECTION = (104.97 * Math.PI) / 180;
-/** Stretch AU 0.983–1.017 to readable radii on the mini diagram. */
-const DISPLAY_AU_STRETCH = 13;
+/** Stretch AU 0.983–1.017 on the ellipse track only (Earth uses mean radius). */
+const DISPLAY_AU_STRETCH = 8;
 
 function orbitAuFromTrueAnomaly(nu: number): number {
   const e = ORBIT_ECCENTRICITY;
@@ -131,17 +131,30 @@ function glowBody(
   ctx.restore();
 }
 
+function orbitLabel(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  text: string,
+  alongX: number,
+  alongY: number,
+) {
+  ctx.font = '400 8px "JetBrains Mono", monospace';
+  ctx.fillStyle = "rgba(255, 255, 255, 0.48)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x + alongX * 10, y + alongY * 10);
+}
+
 function drawMiniOrbit(
   ctx: CanvasRenderingContext2D,
   orbitAngle: number,
-  distanceAu: number,
   cx: number,
   cy: number,
   semiMajor: number,
 ) {
-  const er = auToDisplayRadius(semiMajor, distanceAu);
-  const ex = er * Math.cos(orbitAngle);
-  const ey = er * Math.sin(orbitAngle);
+  const ex = semiMajor * Math.cos(orbitAngle);
+  const ey = semiMajor * Math.sin(orbitAngle);
   const peri = orbitPoint(semiMajor, 0);
   const aph = orbitPoint(semiMajor, Math.PI);
 
@@ -188,6 +201,10 @@ function drawMiniOrbit(
     ctx.arc(px, py, 1.4, 0, Math.PI * 2);
     ctx.fill();
   }
+  const periLen = Math.hypot(peri.px, peri.py) || 1;
+  const aphLen = Math.hypot(aph.px, aph.py) || 1;
+  orbitLabel(ctx, peri.px, peri.py, "near · Jan", peri.px / periLen, peri.py / periLen);
+  orbitLabel(ctx, aph.px, aph.py, "far · Jul", aph.px / aphLen, aph.py / aphLen);
 
   ctx.setLineDash([2, 4]);
   ctx.strokeStyle = "rgba(200, 255, 66, 0.32)";
@@ -237,14 +254,7 @@ export function drawTodayPanel(
   ctx.save();
   ctx.translate(statsR, 0);
 
-  drawMiniOrbit(
-    ctx,
-    hud.earthOrbitAngle,
-    hud.earthSunDistanceAu,
-    44,
-    -152,
-    ORBIT_SEMI_MAJOR,
-  );
+  drawMiniOrbit(ctx, hud.earthOrbitAngle, 44, -152, ORBIT_SEMI_MAJOR);
 
   line(ctx, lx, -36, hud.utcTime, 14, LIME, "500", "left", colW * 2 + 12);
   line(ctx, lx, -14, hud.civilDate, 14, "rgba(255,255,255,0.9)", "400", "left", colW * 2 + 12);
