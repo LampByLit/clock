@@ -24,6 +24,7 @@ Open http://localhost:5173 (Vite proxies `/api` to port 3000).
 2. Variables:
    - `NASA_API_KEY` — from [api.nasa.gov](https://api.nasa.gov) (server only)
    - `FREEASTRO_API_KEY` — from [freeastroapi.com](https://www.freeastroapi.com/) (moon phase SVG on dial)
+   - Mount a volume at `/data` (optional `MOON_CACHE_DIR`) — caches one FreeAstro fetch per local calendar day per location
    - Railway sets `PORT` automatically
 3. Build: `npm run build` (install is `npm ci` via Nixpacks) · Start: `npm start`
 4. **One service** at repo root (not separate `client` / `server` apps).

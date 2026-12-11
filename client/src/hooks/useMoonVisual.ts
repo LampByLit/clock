@@ -66,10 +66,8 @@ export function useMoonVisual(
     };
 
     load();
-    const id = window.setInterval(load, 30 * 60_000);
     return () => {
       cancelled = true;
-      clearInterval(id);
     };
   }, [hourKey, timeZone, latitude, longitude]);
 
