@@ -77,7 +77,7 @@ export function App() {
       localTime: formatLocalTime(now, tz, hour12),
       utcTime: `UTC ${formatUtc(now)}`,
       civilDate: formatWeekdayDate(now, tz),
-      timezoneLine: `${geo.timeZoneAbbrev} · ${tz}`,
+      timezoneLine: `${geo.timeZoneAbbrev}`,
       yearColLeft: `DOY ${progress.dayOfYear}/${progress.daysInYear}`,
       yearColLeft2: `Hour ${hourOfYear}/${progress.hoursInYear}`,
       yearColLeft3: `Year ${progress.percent.toFixed(2)}%`,

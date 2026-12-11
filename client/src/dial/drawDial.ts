@@ -155,30 +155,45 @@ export function drawDialTexture(
     }
 
     if (isToday) {
+      drawTodayPanel(
+        ctx,
+        state.hud,
+        innerStart,
+        rMonth,
+        state.earthOrbitAngle,
+      );
       drawTodayIndicator(ctx, rDateNum, isSelected);
-      drawTodayPanel(ctx, state.hud, innerStart, state.earthOrbitAngle);
     }
 
-    ctx.font =
-      isSelected || isToday
-        ? '600 17px "JetBrains Mono", monospace'
-        : '400 15.5px "JetBrains Mono", monospace';
-    ctx.fillStyle = isSelected
-      ? LIME
-      : isToday
-        ? "rgba(200,255,66,0.75)"
+    if (!isToday) {
+      ctx.font =
+        isSelected || isHovered
+          ? '600 17px "JetBrains Mono", monospace'
+          : '400 15.5px "JetBrains Mono", monospace';
+      ctx.fillStyle = isSelected
+        ? LIME
         : "rgba(255,255,255,0.58)";
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillText(dayData.dayPad, rDateNum, 0);
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(dayData.dayPad, rDateNum, 0);
 
-    ctx.font = '300 14.5px "Inter", sans-serif';
-    ctx.fillStyle = isSelected
-      ? "#f8fafc"
-      : dayData.weekday === "Sun" || dayData.weekday === "Sat"
-        ? "rgba(255,255,255,0.45)"
-        : "rgba(255,255,255,0.65)";
-    ctx.fillText(dayData.weekday, rDateDay, 0);
+      ctx.font = '300 14.5px "Inter", sans-serif';
+      ctx.fillStyle = isSelected
+        ? "#f8fafc"
+        : dayData.weekday === "Sun" || dayData.weekday === "Sat"
+          ? "rgba(255,255,255,0.45)"
+          : "rgba(255,255,255,0.65)";
+      ctx.fillText(dayData.weekday, rDateDay, 0);
+    } else {
+      ctx.font = '600 17px "JetBrains Mono", monospace';
+      ctx.fillStyle = LIME;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(dayData.dayPad, rDateNum, 0);
+      ctx.font = '300 14.5px "Inter", sans-serif';
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(dayData.weekday, rDateDay, 0);
+    }
 
     ctx.restore();
   }
