@@ -1,0 +1,196 @@
+:root {
+  --bg: #050608;
+  --fg: #c8d4e0;
+  --dim: #5a6570;
+  --accent: #6ef0c2;
+  --accent-dim: #2a7a62;
+  --pixel: #9bdcff;
+  --font: "IBM Plex Mono", ui-monospace, monospace;
+  --font-pixel: "Press Start 2P", monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 30% 40%, #0a1220 0%, var(--bg) 55%);
+}
+
+.scene-sun {
+  position: absolute;
+  left: 22%;
+  top: 48%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffe8b0;
+  box-shadow: 0 0 40px 12px rgba(255, 200, 120, 0.35);
+}
+
+.scene-orbit {
+  position: absolute;
+  left: 22%;
+  top: 48%;
+  width: min(52vw, 52vh);
+  aspect-ratio: 1;
+  margin: calc(min(52vw, 52vh) / -2) 0 0 calc(min(52vw, 52vh) / -2);
+  border: 1px solid rgba(110, 240, 194, 0.12);
+  border-radius: 50%;
+}
+
+.scene-earth {
+  position: absolute;
+  left: calc(22% + min(52vw, 52vh) * 0.38);
+  top: calc(48% - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #5eb3ff, #1a3a5c);
+  box-shadow: 0 0 12px rgba(94, 179, 255, 0.5);
+}
+
+.hud {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  padding: clamp(1rem, 3vw, 3rem);
+  pointer-events: none;
+}
+
+.hud-top,
+.hud-foot {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: clamp(0.65rem, 1.2vw, 0.9rem);
+}
+
+.pixel {
+  font-family: var(--font-pixel);
+  font-size: clamp(0.45rem, 0.9vw, 0.6rem);
+  letter-spacing: 0.04em;
+}
+
+.tag {
+  color: var(--pixel);
+  animation: pulse 4s ease-in-out infinite;
+}
+
+.utc {
+  color: var(--dim);
+}
+
+.hud-hero {
+  text-align: center;
+  pointer-events: auto;
+}
+
+.clock-face {
+  background: none;
+  border: none;
+  color: var(--fg);
+  font-family: var(--font);
+  font-weight: 300;
+  font-size: clamp(3rem, 10vw, 9rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  padding: 0;
+}
+
+.clock-face:hover {
+  color: #fff;
+}
+
+.tz-line {
+  margin: 0.75rem 0 0;
+  font-size: clamp(0.75rem, 1.5vw, 1.1rem);
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+
+.accent {
+  color: var(--accent);
+}
+
+.dim {
+  color: var(--dim);
+}
+
+.date-line {
+  margin: 0.5rem 0 0;
+  font-size: clamp(0.8rem, 1.6vw, 1.25rem);
+  color: var(--dim);
+}
+
+.hud-tier1 {
+  font-size: clamp(0.85rem, 1.8vw, 1.35rem);
+  color: var(--fg);
+}
+
+.hud-tier1 .sep {
+  color: var(--accent-dim);
+  margin: 0 0.35rem;
+}
+
+.carousel {
+  min-height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: min(90vw, 48rem);
+  text-align: center;
+  opacity: 1;
+  transition: opacity 2.5s ease;
+  pointer-events: none;
+}
+
+.carousel[data-visible="false"] {
+  opacity: 0;
+}
+
+.carousel-text {
+  color: var(--pixel);
+  line-height: 1.8;
+  font-size: clamp(0.5rem, 1vw, 0.65rem);
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}

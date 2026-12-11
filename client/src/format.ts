@@ -1,0 +1,55 @@
+export function formatLocalTime(
+  now: Date,
+  timeZone: string,
+  hour12: boolean,
+): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12,
+    hourCycle: hour12 ? "h12" : "h23",
+  }).format(now);
+}
+
+export function formatUtc(now: Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "UTC",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).format(now);
+}
+
+export function formatWeekdayDate(now: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  }).format(now);
+}
+
+export function formatIsoDate(now: Date, timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+  return parts;
+}
+
+export function isoWeek(now: Date, timeZone: string): { week: number; year: number } {
+  const d = new Date(formatIsoDate(now, timeZone) + "T12:00:00Z");
+  const target = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const dayNr = (target.getUTCDay() + 6) % 7;
+  target.setUTCDate(target.getUTCDate() - dayNr + 3);
+  const firstThursday = new Date(Date.UTC(target.getUTCFullYear(), 0, 4));
+  const diff = target.getTime() - firstThursday.getTime();
+  const week = 1 + Math.round(diff / (7 * 86_400_000));
+  return { week, year: target.getUTCFullYear() };
+}

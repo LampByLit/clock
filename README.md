@@ -1,0 +1,46 @@
+# Clock
+
+Orbital wall clock — live civil time with heliocentric context. See [docs/PRODUCT_SPEC.md](docs/PRODUCT_SPEC.md).
+
+## Stack
+
+- **client** — Vite + React (HUD)
+- **server** — Express: static SPA, `/api/geo`, NASA proxy
+- **Deploy** — [Railway](https://railway.app) from [GitHub `LampByLit/clock`](https://github.com/LampByLit/clock)
+
+## Local dev
+
+```powershell
+npm install
+cp .env.example .env   # set NASA_API_KEY
+npm run dev
+```
+
+Open http://localhost:5173 (Vite proxies `/api` to port 3000).
+
+## Railway
+
+1. New project → **Deploy from GitHub** → `LampByLit/clock`
+2. Variables:
+   - `NASA_API_KEY` — from [api.nasa.gov](https://api.nasa.gov) (server only)
+   - Railway sets `PORT` automatically
+3. Build: `npm ci && npm run build` · Start: `npm start`
+4. Optional: custom domain in Railway networking
+
+GeoIP uses bundled `geoip-lite` + `geo-tz` on the client IP (`X-Forwarded-For` on Railway). Local dev falls back to browser/UTC.
+
+## Push first time
+
+```powershell
+git init
+git remote add origin https://github.com/LampByLit/clock.git
+git add .
+git commit -m "Initial Phase A scaffold for Railway"
+git branch -M main
+git push -u origin main
+```
+
+## Settings (browser)
+
+- Click the main clock to toggle 12h / 24h
+- Timezone override (console): `localStorage.setItem('clock.timezoneOverride','America/New_York')` then reload

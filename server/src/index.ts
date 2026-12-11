@@ -1,0 +1,34 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import express from "express";
+import geoip from "geoip-lite";
+import { find as findTimezone } from "geo-tz";
+import { nasaRouter } from "./routes/nasa.js";
+import { createGeoHandler } from "./geo.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const clientDist = path.resolve(__dirname, "../../client/dist");
+
+const app = express();
+const port = Number(process.env.PORT) || 3000;
+
+app.set("trust proxy", true);
+app.use(express.json());
+
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true });
+});
+
+app.get("/api/geo", createGeoHandler(geoip, findTimezone));
+
+app.use("/api/nasa", nasaRouter);
+
+app.use(express.static(clientDist));
+
+app.get("*", (_req, res) => {
+  res.sendFile(path.join(clientDist, "index.html"));
+});
+
+app.listen(port, () => {
+  console.log(`clock listening on ${port}`);
+});
