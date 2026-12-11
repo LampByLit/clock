@@ -91,7 +91,10 @@ export type OrbitalDialHandle = {
   setTimeZone: (tz: string) => void;
   setEarthOrbit: (angleRad: number, distanceAu: number) => void;
   setHud: (hud: DialHud) => void;
-  setDialEvents: (byDate: Record<string, DialEvent[]>) => void;
+  setDialEvents: (
+    byDate: Record<string, DialEvent[]>,
+    leading: DialEvent[],
+  ) => void;
 };
 
 export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
@@ -131,6 +134,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   };
   let lastHudKey = "";
   let eventsByDate = new Map<string, DialEvent[]>();
+  let leadingNews: DialEvent[] = [];
 
   function rebuildCalendar() {
     const built = buildYearDays(now, timeZone);
@@ -149,6 +153,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
       hud,
       eventsByDate,
       rimPhaseMs: now.getTime(),
+      leadingNews,
     });
     dialTexture.needsUpdate = true;
   }
@@ -533,8 +538,9 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
       hud = next;
       redrawDial();
     },
-    setDialEvents(byDate: Record<string, DialEvent[]>) {
+    setDialEvents(byDate: Record<string, DialEvent[]>, leading: DialEvent[]) {
       eventsByDate = new Map(Object.entries(byDate));
+      leadingNews = leading;
       redrawDial();
     },
   };

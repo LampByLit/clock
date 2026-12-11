@@ -10,6 +10,8 @@ export type DialEventsPayload = {
   timeZone: string;
   country: string | null;
   byDate: Record<string, DialEvent[]>;
+  /** Recent global headlines for rotation on today’s spoke */
+  leadingNews: DialEvent[];
   fetchedAt: string;
 };
 

@@ -10,6 +10,7 @@ type Props = {
   earthDistanceAu: number;
   hud: DialHud;
   dialEventsByDate: Record<string, DialEvent[]>;
+  leadingNews: DialEvent[];
   onToggleHour12?: () => void;
 };
 
@@ -20,6 +21,7 @@ export function OrbitalDial({
   earthDistanceAu,
   hud,
   dialEventsByDate,
+  leadingNews,
   onToggleHour12,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -58,8 +60,8 @@ export function OrbitalDial({
   }, [hud]);
 
   useEffect(() => {
-    handleRef.current?.setDialEvents(dialEventsByDate);
-  }, [dialEventsByDate]);
+    handleRef.current?.setDialEvents(dialEventsByDate, leadingNews);
+  }, [dialEventsByDate, leadingNews]);
 
   return <div ref={hostRef} className="dial-host" title="Double-click to toggle 12/24h" />;
 }

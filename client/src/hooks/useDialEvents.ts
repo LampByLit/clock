@@ -3,6 +3,7 @@ import type { DialEvent } from "../dial/types";
 
 export type DialEventsState = {
   byDate: Record<string, DialEvent[]>;
+  leadingNews: DialEvent[];
   loading: boolean;
 };
 
@@ -12,6 +13,7 @@ export function useDialEvents(
   pollMs = 15 * 60_000,
 ): DialEventsState {
   const [byDate, setByDate] = useState<Record<string, DialEvent[]>>({});
+  const [leadingNews, setLeadingNews] = useState<DialEvent[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -23,11 +25,15 @@ export function useDialEvents(
       fetch(`/api/dial-events?${qs}`)
         .then((r) => {
           if (!r.ok) throw new Error("dial-events");
-          return r.json() as Promise<{ byDate: Record<string, DialEvent[]> }>;
+          return r.json() as Promise<{
+            byDate: Record<string, DialEvent[]>;
+            leadingNews?: DialEvent[];
+          }>;
         })
         .then((payload) => {
           if (cancelled) return;
           setByDate(payload.byDate ?? {});
+          setLeadingNews(payload.leadingNews ?? []);
           setLoading(false);
         })
         .catch(() => {
@@ -44,5 +50,5 @@ export function useDialEvents(
     };
   }, [timeZone, country, pollMs]);
 
-  return { byDate, loading };
+  return { byDate, leadingNews, loading };
 }

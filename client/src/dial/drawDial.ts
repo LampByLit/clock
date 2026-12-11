@@ -4,6 +4,7 @@ import { LIME } from "./colors";
 import { drawRimEvents } from "./drawRimEvents";
 import { drawTodayDateRing, drawTodayPanel } from "./drawTodayPanel";
 import type { DialEvent } from "./types";
+// leadingNews typed via DialEvent[]
 
 export const TEX_SIZE = 4096;
 const HALF = TEX_SIZE / 2;
@@ -37,6 +38,7 @@ export type DialDrawState = {
   hud: DialHud;
   eventsByDate: ReadonlyMap<string, readonly DialEvent[]>;
   rimPhaseMs: number;
+  leadingNews: readonly DialEvent[];
 };
 
 export function drawDialTexture(
@@ -81,9 +83,9 @@ export function drawDialTexture(
   const rDateNum = HALF * 0.592;
   const rDateDay = HALF * 0.616;
   const rimRadii = {
-    astroRadius: HALF * 0.752,
-    newsInner: HALF * 0.848,
-    newsOuter: HALF * 0.94,
+    astroRadius: HALF * 0.762,
+    newsInner: HALF * 0.818,
+    newsOuter: HALF * 0.905,
   };
 
   ctx.beginPath();
@@ -198,6 +200,9 @@ export function drawDialTexture(
         dayData.angle,
         state.daysInYear,
         state.rimPhaseMs,
+        dayData.key,
+        state.todayKey,
+        state.leadingNews,
       );
     }
 

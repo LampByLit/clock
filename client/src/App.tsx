@@ -158,6 +158,7 @@ export function App() {
         earthDistanceAu={eph.earthSunDistanceAu}
         hud={hud}
         dialEventsByDate={dialEvents.byDate}
+        leadingNews={dialEvents.leadingNews}
         onToggleHour12={toggleHour12}
       />
     </div>

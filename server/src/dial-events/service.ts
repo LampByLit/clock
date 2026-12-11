@@ -69,11 +69,17 @@ export async function getDialEvents(
     byDate[key] = keep;
   }
 
+  const leadingNews: DialEvent[] = news.items.slice(0, 48).map((n) => ({
+    title: cleanNewsHeadline(n.title),
+    kind: "news" as const,
+  }));
+
   return {
     year,
     timeZone,
     country: country ?? null,
     byDate,
+    leadingNews,
     fetchedAt: new Date().toISOString(),
   };
 }
