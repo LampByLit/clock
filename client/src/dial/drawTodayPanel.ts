@@ -88,7 +88,6 @@ export function drawTodayPanel(
 
   line(ctx, lx, -36, hud.utcTime, 14, LIME, "500", "left", colW * 2 + 12);
   line(ctx, lx, -14, hud.civilDate, 14, "rgba(255,255,255,0.9)", "400", "left", colW * 2 + 12);
-  line(ctx, lx, 8, hud.timezoneLine, 12.5, LIME_DIM, "400", "left", colW);
 
   line(ctx, lx, 30, hud.yearColLeft, 12, "rgba(255,255,255,0.78)", "400", "left", colW);
   line(ctx, rx, 30, hud.orbitColRight, 12, "rgba(255,255,255,0.78)", "400", "left", colW);
@@ -102,10 +101,11 @@ export function drawTodayPanel(
 
   ctx.restore();
 
-  /* Hero clock: above spoke, grows inward so it cannot reach rMonth / DEC */
+  /* Hero clock + timezone: above spoke, right-aligned inward of month labels */
   ctx.save();
   ctx.translate(timeR, 0);
   line(ctx, 0, -46, hud.localTime, 38, "#f5f7fa", "300", "right", timeR - statsR - 24);
+  line(ctx, 0, -8, hud.timezoneLine, 12.5, LIME_DIM, "400", "right", timeR - statsR - 24);
   ctx.restore();
 }
 
