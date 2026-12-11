@@ -1,6 +1,6 @@
 import type { YearDay } from "./yearDays";
 import { LIME, LIME_DIM, LIME_SOFT } from "./colors";
-import { drawTodayPanel } from "./drawTodayPanel";
+import { drawTodayPanel, drawTodayRimLabel } from "./drawTodayPanel";
 
 export const TEX_SIZE = 4096;
 const HALF = TEX_SIZE / 2;
@@ -159,10 +159,12 @@ export function drawDialTexture(
         ctx,
         state.hud,
         innerStart,
+        rDateNum,
         rMonth,
         state.earthOrbitAngle,
       );
       drawTodayIndicator(ctx, rDateNum, isSelected);
+      drawTodayRimLabel(ctx, rDateNum);
     }
 
     if (!isToday) {

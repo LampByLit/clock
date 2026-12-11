@@ -60,68 +60,71 @@ function drawMiniOrbit(
   ctx.restore();
 }
 
-/**
- * HUD on the inner ring band, on today's spoke only.
- * Local +x = outward along focal ray; +y = perpendicular (band thickness).
- */
 export function drawTodayPanel(
   ctx: CanvasRenderingContext2D,
   hud: DialHud,
   innerStart: number,
+  rDateNum: number,
   rMonth: number,
   earthOrbitAngle: number,
 ) {
-  const anchorR = innerStart + 56;
-  const maxR = rMonth - 40;
-  const colW = 185;
+  const innerR = innerStart + 54;
+  const timeR = Math.min(rDateNum - 115, rMonth + 175);
+  const colW = 178;
   const lx = 0;
-  const rx = colW + 28;
-  const RH = 26;
+  const rx = colW + 22;
+  const RH = 25;
 
+  /* —— Inner band (focal/sharp): orbit + secondary stats —— */
   ctx.save();
-  ctx.translate(anchorR, 0);
+  ctx.translate(innerR, 0);
 
-  const clipW = Math.min(maxR - anchorR, lx + colW * 2 + 40);
-  ctx.beginPath();
-  ctx.rect(0, -150, clipW, 300);
-  ctx.clip();
+  drawMiniOrbit(ctx, earthOrbitAngle, 48, -142, 36);
 
-  drawMiniOrbit(ctx, earthOrbitAngle, 42, -118, 34);
-
-  line(ctx, lx + 82, -118, "TODAY", 12, LIME, "600");
-
-  let y = -82;
-  line(ctx, lx, y, hud.localTime, 34, "#f5f7fa", "300", colW * 2 + 20);
-  y += 38;
-  line(ctx, lx, y, hud.utcTime, 15, LIME, "500", colW * 2 + 20);
+  let y = -78;
+  line(ctx, lx, y, hud.utcTime, 15, LIME, "500", colW * 2 + 16);
   y += RH;
-  line(ctx, lx, y, hud.civilDate, 16, "rgba(255,255,255,0.9)", "400", colW * 2 + 20);
+  line(ctx, lx, y, hud.civilDate, 15, "rgba(255,255,255,0.88)", "400", colW * 2 + 16);
   y += RH;
-  line(ctx, lx, y, hud.timezoneLine, 13, LIME_DIM, "400", colW * 2 + 20);
+  line(ctx, lx, y, hud.timezoneLine, 13, LIME_DIM, "400", colW);
 
-  y += RH + 10;
+  y += RH + 8;
   ctx.strokeStyle = LIME_SOFT;
-  ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(lx, y);
   ctx.lineTo(rx + colW, y);
   ctx.stroke();
 
-  y += 18;
-  line(ctx, lx, y, hud.yearColLeft, 13.5, "rgba(255,255,255,0.8)", "400", colW);
-  line(ctx, rx, y, hud.orbitColRight, 13.5, "rgba(255,255,255,0.8)", "400", colW);
+  y += 16;
+  line(ctx, lx, y, hud.yearColLeft, 13, "rgba(255,255,255,0.8)", "400", colW);
+  line(ctx, rx, y, hud.orbitColRight, 13, "rgba(255,255,255,0.8)", "400", colW);
   y += RH;
-  line(ctx, lx, y, hud.yearColLeft2, 13, "rgba(255,255,255,0.62)", "400", colW);
-  line(ctx, rx, y, hud.orbitColRight2, 13, "rgba(255,255,255,0.62)", "400", colW);
+  line(ctx, lx, y, hud.yearColLeft2, 12.5, "rgba(255,255,255,0.62)", "400", colW);
+  line(ctx, rx, y, hud.orbitColRight2, 12.5, "rgba(255,255,255,0.62)", "400", colW);
   y += RH;
-  line(ctx, lx, y, hud.yearColLeft3, 13, "rgba(255,255,255,0.62)", "400", colW);
-  line(ctx, rx, y, hud.orbitColRight3, 13, "rgba(255,255,255,0.62)", "400", colW);
-  y += RH + 6;
-  line(ctx, lx, y, hud.isoLine, 12.5, "rgba(255,255,255,0.55)", "400", colW * 2 + 24);
+  line(ctx, lx, y, hud.yearColLeft3, 12.5, "rgba(255,255,255,0.62)", "400", colW);
+  line(ctx, rx, y, hud.orbitColRight3, 12.5, "rgba(255,255,255,0.62)", "400", colW);
+  y += RH + 4;
+  line(ctx, lx, y, hud.isoLine, 12, "rgba(255,255,255,0.55)", "400", colW * 2 + 20);
   y += RH;
-  line(ctx, lx, y, hud.carouselLine, 12.5, LIME, "500", colW * 2 + 24);
-  y += RH - 2;
-  line(ctx, lx, y, hud.hintLine, 11, "rgba(255,255,255,0.38)", "400", colW * 2 + 24);
+  line(ctx, lx, y, hud.carouselLine, 12, LIME, "500", colW * 2 + 20);
+  y += RH - 1;
+  line(ctx, lx, y, hud.hintLine, 10.5, "rgba(255,255,255,0.38)", "400", colW * 2 + 20);
 
   ctx.restore();
+
+  /* —— Outer band: hero local time (near rim, clear of day/month ticks) —— */
+  ctx.save();
+  ctx.translate(timeR, 0);
+  line(ctx, 0, -6, hud.localTime, 36, "#f5f7fa", "300", rDateNum - timeR - 40);
+  ctx.restore();
+}
+
+/** Beside the day number at the end of the spoke. */
+export function drawTodayRimLabel(ctx: CanvasRenderingContext2D, rDateNum: number) {
+  ctx.font = '500 12px "JetBrains Mono", monospace';
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = LIME;
+  ctx.fillText("TODAY", rDateNum, -22);
 }
