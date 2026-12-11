@@ -192,7 +192,7 @@ export function drawDialTexture(
         [...rimEvents],
         rRimInner,
         rRimOuter,
-        isToday,
+        dayData.angle,
       );
     }
 
