@@ -72,7 +72,7 @@ export function drawTodayPanel(
   earthOrbitAngle: number,
 ) {
   const statsR = innerStart + 62;
-  const timeR = rDateNum - 78;
+  const timeR = rDateNum - 132;
   const colW = 165;
   const lx = 0;
   const rx = colW + 16;
@@ -99,10 +99,10 @@ export function drawTodayPanel(
 
   ctx.restore();
 
-  /* Hero clock: just inboard of date column */
+  /* Hero clock: inside dial, above the spoke (clear of rim ticks) */
   ctx.save();
   ctx.translate(timeR, 0);
-  line(ctx, 0, -4, hud.localTime, 38, "#f5f7fa", "300", rDateNum - timeR - 28);
+  line(ctx, 0, -46, hud.localTime, 38, "#f5f7fa", "300", rDateNum - timeR - 20);
   ctx.restore();
 }
 
