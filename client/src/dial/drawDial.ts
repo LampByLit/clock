@@ -1,6 +1,6 @@
 import type { TropicalSignId } from "../zodiac/types";
 import type { YearDay } from "./yearDays";
-import { LIME, LIME_DIM, LIME_SOFT } from "./colors";
+import { LIME } from "./colors";
 import { drawTodayDateRing, drawTodayPanel } from "./drawTodayPanel";
 
 export const TEX_SIZE = 4096;

@@ -104,8 +104,9 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   const dialCanvas = document.createElement("canvas");
   dialCanvas.width = TEX_SIZE;
   dialCanvas.height = TEX_SIZE;
-  const ctx = dialCanvas.getContext("2d");
-  if (!ctx) throw new Error("2d context unavailable");
+  const ctx2d = dialCanvas.getContext("2d");
+  if (!ctx2d) throw new Error("2d context unavailable");
+  const ctx: CanvasRenderingContext2D = ctx2d;
 
   let hoveredKey: string | null = null;
   let hud: DialHud = {
@@ -438,6 +439,15 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   let lastYear = buildYearDays(now, timeZone).year;
   let lastTodayKey = todayKey(now, timeZone);
 
+  function syncCalendarIfYearChanged(): boolean {
+    const y = buildYearDays(now, timeZone).year;
+    if (y === lastYear) return false;
+    lastYear = y;
+    rebuildCalendar();
+    focusToday(true);
+    return true;
+  }
+
   const animate = () => {
     frame = requestAnimationFrame(animate);
     const elapsed = clock.getElapsedTime();
@@ -453,13 +463,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
       currentRotation += (targetRotation - currentRotation) * TRACK_LERP;
     }
 
-    const y = buildYearDays(now, timeZone).year;
-    if (y !== lastYear) {
-      lastYear = y;
-      rebuildCalendar();
-      redrawDial();
-      focusToday(true);
-    }
+    if (syncCalendarIfYearChanged()) redrawDial();
 
     discGroup.rotation.z = currentRotation;
 
@@ -492,6 +496,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
     },
     setNow(d: Date) {
       now = d;
+      if (syncCalendarIfYearChanged()) redrawDial();
       const key = todayKey(now, timeZone);
       if (key !== lastTodayKey) {
         lastTodayKey = key;

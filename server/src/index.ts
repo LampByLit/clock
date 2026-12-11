@@ -31,7 +31,9 @@ app.use("/api/nasa", nasaRouter);
 app.use(express.static(clientDist));
 
 app.get("*", (_req, res) => {
-  res.sendFile(path.join(clientDist, "index.html"));
+  res.sendFile(path.join(clientDist, "index.html"), (err) => {
+    if (err) res.status(404).json({ error: "not found" });
+  });
 });
 
 app.listen(port, () => {
