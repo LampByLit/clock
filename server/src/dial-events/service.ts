@@ -1,0 +1,64 @@
+import { getAstroEvents } from "./astro.js";
+import { getHolidays } from "./holidays.js";
+import { localDateKeyFromIso, yearInZone } from "./localDate.js";
+import { getWorldHeadlines } from "./news.js";
+import type { DialEvent, DialEventsPayload } from "./types.js";
+
+const KIND_RANK: Record<DialEvent["kind"], number> = {
+  holiday: 0,
+  astro: 1,
+  news: 2,
+};
+
+function pushEvent(
+  byDate: Record<string, DialEvent[]>,
+  dateKey: string,
+  event: DialEvent,
+) {
+  if (!byDate[dateKey]) byDate[dateKey] = [];
+  byDate[dateKey].push(event);
+}
+
+function sortDay(events: DialEvent[]): DialEvent[] {
+  return [...events].sort((a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind]);
+}
+
+export async function getDialEvents(
+  timeZone: string,
+  country: string | null,
+): Promise<DialEventsPayload> {
+  await getWorldHeadlines().catch(() => ({ fetchedAt: "", items: [] }));
+
+  const year = yearInZone(timeZone);
+  const byDate: Record<string, DialEvent[]> = {};
+
+  const cc = country?.toUpperCase() || "US";
+  const holidays = await getHolidays(cc, year);
+  for (const h of holidays) {
+    pushEvent(byDate, h.date, { title: h.name, kind: "holiday" });
+  }
+
+  const astro = await getAstroEvents(year);
+  for (const a of astro) {
+    const key = localDateKeyFromIso(a.at, timeZone);
+    pushEvent(byDate, key, { title: a.title, kind: "astro" });
+  }
+
+  const news = await getWorldHeadlines();
+  for (const n of news.items) {
+    const key = localDateKeyFromIso(n.publishedAt, timeZone);
+    pushEvent(byDate, key, { title: n.title, kind: "news" });
+  }
+
+  for (const key of Object.keys(byDate)) {
+    byDate[key] = sortDay(byDate[key]!);
+  }
+
+  return {
+    year,
+    timeZone,
+    country: country ?? null,
+    byDate,
+    fetchedAt: new Date().toISOString(),
+  };
+}

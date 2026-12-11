@@ -20,6 +20,7 @@ import { formatIpLocation } from "./formatGeo";
 import { useGeo } from "./hooks/useGeo";
 import { useNow } from "./hooks/useNow";
 import { useEphemeris } from "./hooks/useEphemeris";
+import { useDialEvents } from "./hooks/useDialEvents";
 import { useMoonVisual } from "./hooks/useMoonVisual";
 import { KM_PER_AU } from "./ephemeris/helpers";
 
@@ -49,6 +50,7 @@ export function App() {
   const tz = geo.timezone;
   const now = useNow(tz);
   const eph = useEphemeris();
+  const dialEvents = useDialEvents(tz, geo.country);
   const [hour12, setHour12] = useState(() => readHour12());
 
   useEffect(() => {
@@ -155,6 +157,7 @@ export function App() {
         earthOrbitAngle={earthOrbitAngle}
         earthDistanceAu={eph.earthSunDistanceAu}
         hud={hud}
+        dialEventsByDate={dialEvents.byDate}
         onToggleHour12={toggleHour12}
       />
     </div>

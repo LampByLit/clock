@@ -1,7 +1,9 @@
 import type { TropicalSignId } from "../zodiac/types";
 import type { YearDay } from "./yearDays";
 import { LIME } from "./colors";
+import { drawRimEvents } from "./drawRimEvents";
 import { drawTodayDateRing, drawTodayPanel } from "./drawTodayPanel";
+import type { DialEvent } from "./types";
 
 export const TEX_SIZE = 4096;
 const HALF = TEX_SIZE / 2;
@@ -27,11 +29,13 @@ export type DialHud = {
 
 export type DialDrawState = {
   days: YearDay[];
+  daysInYear: number;
   todayKey: string;
   hoveredKey: string | null;
   earthOrbitAngle: number;
   earthDistanceAu: number;
   hud: DialHud;
+  eventsByDate: ReadonlyMap<string, readonly DialEvent[]>;
 };
 
 export function drawDialTexture(
@@ -75,6 +79,7 @@ export function drawDialTexture(
   const rCW = HALF * 0.558;
   const rDateNum = HALF * 0.592;
   const rDateDay = HALF * 0.616;
+  const rRimEvents = HALF * 0.668;
 
   ctx.beginPath();
   ctx.arc(HALF, HALF, HALF * 0.58, 0, Math.PI * 2);
@@ -177,6 +182,17 @@ export function drawDialTexture(
       ctx.font = '300 14.5px "Inter", sans-serif';
       ctx.fillStyle = "#f8fafc";
       ctx.fillText(dayData.weekday, rDateDay, 0);
+    }
+
+    const rimEvents = state.eventsByDate.get(dayData.key);
+    if (rimEvents?.length) {
+      drawRimEvents(
+        ctx,
+        [...rimEvents],
+        rRimEvents,
+        state.daysInYear,
+        isToday,
+      );
     }
 
     ctx.restore();

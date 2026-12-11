@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { onMoonVisualReady } from "../moon/visual";
 import { onZodiacImagesReady, preloadZodiacImages } from "../zodiac/images";
 import { drawDialTexture, TEX_SIZE, type DialHud } from "./drawDial";
+import type { DialEvent } from "./types";
 import { buildYearDays, todayKey, type YearDay } from "./yearDays";
 
 const DISC_RADIUS = 16;
@@ -90,6 +91,7 @@ export type OrbitalDialHandle = {
   setTimeZone: (tz: string) => void;
   setEarthOrbit: (angleRad: number, distanceAu: number) => void;
   setHud: (hud: DialHud) => void;
+  setDialEvents: (byDate: Record<string, DialEvent[]>) => void;
 };
 
 export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
@@ -128,6 +130,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
     hintLine: "",
   };
   let lastHudKey = "";
+  let eventsByDate = new Map<string, DialEvent[]>();
 
   function rebuildCalendar() {
     const built = buildYearDays(now, timeZone);
@@ -138,11 +141,13 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   function redrawDial() {
     drawDialTexture(ctx, {
       days,
+      daysInYear: days.length,
       todayKey: todayKey(now, timeZone),
       hoveredKey,
       earthOrbitAngle,
       earthDistanceAu,
       hud,
+      eventsByDate,
     });
     dialTexture.needsUpdate = true;
   }
@@ -525,6 +530,10 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
       if (key === lastHudKey) return;
       lastHudKey = key;
       hud = next;
+      redrawDial();
+    },
+    setDialEvents(byDate: Record<string, DialEvent[]>) {
+      eventsByDate = new Map(Object.entries(byDate));
       redrawDial();
     },
   };

@@ -1,0 +1,48 @@
+import { useEffect, useState } from "react";
+import type { DialEvent } from "../dial/types";
+
+export type DialEventsState = {
+  byDate: Record<string, DialEvent[]>;
+  loading: boolean;
+};
+
+export function useDialEvents(
+  timeZone: string,
+  country: string | null,
+  pollMs = 15 * 60_000,
+): DialEventsState {
+  const [byDate, setByDate] = useState<Record<string, DialEvent[]>>({});
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    const qs = new URLSearchParams({ tz: timeZone });
+    if (country) qs.set("country", country);
+
+    const load = () => {
+      fetch(`/api/dial-events?${qs}`)
+        .then((r) => {
+          if (!r.ok) throw new Error("dial-events");
+          return r.json() as Promise<{ byDate: Record<string, DialEvent[]> }>;
+        })
+        .then((payload) => {
+          if (cancelled) return;
+          setByDate(payload.byDate ?? {});
+          setLoading(false);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setLoading(false);
+        });
+    };
+
+    load();
+    const id = window.setInterval(load, pollMs);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [timeZone, country, pollMs]);
+
+  return { byDate, loading };
+}

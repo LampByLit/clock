@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { DialHud } from "./drawDial";
+import type { DialEvent } from "./types";
 import { createOrbitalDial } from "./createOrbitalDial";
 
 type Props = {
@@ -8,6 +9,7 @@ type Props = {
   earthOrbitAngle: number;
   earthDistanceAu: number;
   hud: DialHud;
+  dialEventsByDate: Record<string, DialEvent[]>;
   onToggleHour12?: () => void;
 };
 
@@ -17,6 +19,7 @@ export function OrbitalDial({
   earthOrbitAngle,
   earthDistanceAu,
   hud,
+  dialEventsByDate,
   onToggleHour12,
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -53,6 +56,10 @@ export function OrbitalDial({
   useEffect(() => {
     handleRef.current?.setHud(hud);
   }, [hud]);
+
+  useEffect(() => {
+    handleRef.current?.setDialEvents(dialEventsByDate);
+  }, [dialEventsByDate]);
 
   return <div ref={hostRef} className="dial-host" title="Double-click to toggle 12/24h" />;
 }
