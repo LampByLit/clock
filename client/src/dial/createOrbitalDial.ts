@@ -155,10 +155,10 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   scene.background = new THREE.Color(0x050608);
 
   const camera = new THREE.PerspectiveCamera(
-    40,
+    34,
     window.innerWidth / window.innerHeight,
     0.1,
-    160,
+    120,
   );
 
   const dialTexture = new THREE.CanvasTexture(dialCanvas);
@@ -311,18 +311,18 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   });
   postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
 
-  const tiltDeg = 68;
+  const tiltDeg = 48;
 
   function updateCameraFromTilt() {
     const tiltRad = (tiltDeg * Math.PI) / 180;
-    const distance = 8.2;
-    const focusAnchorX = DISC_RADIUS * 0.54;
+    const distance = 10.4;
+    const focusAnchorX = DISC_RADIUS * 0.56;
     camera.position.set(
-      focusAnchorX + Math.sin(tiltRad) * 2.8,
-      -Math.sin(tiltRad) * distance * 1.05,
-      Math.cos(tiltRad) * distance * 0.72 + 0.6,
+      focusAnchorX + Math.sin(tiltRad) * 1.5,
+      -Math.sin(tiltRad) * distance * 0.72,
+      Math.cos(tiltRad) * distance * 0.88 + 1.55,
     );
-    camera.lookAt(focusAnchorX - 0.45, -0.15, 0);
+    camera.lookAt(focusAnchorX - 0.55, 0.18, 0);
   }
   updateCameraFromTilt();
 

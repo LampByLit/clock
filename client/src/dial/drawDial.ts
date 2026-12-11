@@ -1,6 +1,6 @@
 import type { YearDay } from "./yearDays";
 import { LIME, LIME_DIM, LIME_SOFT } from "./colors";
-import { drawInnerHud } from "./drawInnerHud";
+import { drawTodayPanel } from "./drawTodayPanel";
 
 export const TEX_SIZE = 4096;
 const HALF = TEX_SIZE / 2;
@@ -44,61 +44,6 @@ function drawTodayIndicator(
   ctx.stroke();
 }
 
-function drawEarthOrbitDiagram(
-  ctx: CanvasRenderingContext2D,
-  earthOrbitAngle: number,
-) {
-  const orbitR = HALF * 0.115;
-
-  ctx.save();
-  ctx.translate(HALF, HALF - HALF * 0.06);
-
-  ctx.beginPath();
-  ctx.arc(0, 0, orbitR, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(200, 255, 66, 0.35)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  const sunGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, 32);
-  sunGlow.addColorStop(0, "rgba(255, 240, 200, 0.95)");
-  sunGlow.addColorStop(0.45, "rgba(200, 255, 66, 0.25)");
-  sunGlow.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = sunGlow;
-  ctx.beginPath();
-  ctx.arc(0, 0, 32, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(0, 0, 9, 0, Math.PI * 2);
-  ctx.fillStyle = "#fff2d0";
-  ctx.fill();
-
-  const ex = Math.cos(earthOrbitAngle) * orbitR;
-  const ey = Math.sin(earthOrbitAngle) * orbitR;
-
-  const earthGlow = ctx.createRadialGradient(ex, ey, 1, ex, ey, 20);
-  earthGlow.addColorStop(0, "rgba(200, 255, 66, 0.85)");
-  earthGlow.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = earthGlow;
-  ctx.beginPath();
-  ctx.arc(ex, ey, 20, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.arc(ex, ey, 8, 0, Math.PI * 2);
-  ctx.fillStyle = "#9fd6ff";
-  ctx.fill();
-
-  ctx.strokeStyle = LIME_DIM;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(ex, ey);
-  ctx.stroke();
-
-  ctx.restore();
-}
-
 export function drawDialTexture(
   ctx: CanvasRenderingContext2D,
   state: DialDrawState,
@@ -123,8 +68,6 @@ export function drawDialTexture(
 
   const innerStart = HALF * 0.22;
 
-  drawEarthOrbitDiagram(ctx, state.earthOrbitAngle);
-
   for (let ring = 0; ring < 8; ring++) {
     const radius = innerStart + ring * (HALF * 0.036);
     ctx.save();
@@ -137,8 +80,6 @@ export function drawDialTexture(
     ctx.stroke();
     ctx.restore();
   }
-
-  drawInnerHud(ctx, state.hud, innerStart);
 
   const rMonth = HALF * 0.525;
   const rCW = HALF * 0.558;
@@ -215,11 +156,7 @@ export function drawDialTexture(
 
     if (isToday) {
       drawTodayIndicator(ctx, rDateNum, isSelected);
-      ctx.font = '500 12px "JetBrains Mono", monospace';
-      ctx.fillStyle = LIME;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText("TODAY", HALF * 0.655, -18);
+      drawTodayPanel(ctx, state.hud, innerStart, state.earthOrbitAngle);
     }
 
     ctx.font =
