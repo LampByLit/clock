@@ -22,6 +22,8 @@ export type DialHud = {
   isoLineAfterSign: string;
   carouselLine: string;
   hintLine: string;
+  dayOfYear: number;
+  daysInYear: number;
 };
 
 export type DialDrawState = {
@@ -144,13 +146,7 @@ export function drawDialTexture(
     }
 
     if (isToday) {
-      drawTodayPanel(
-        ctx,
-        state.hud,
-        innerStart,
-        rDateNum,
-        state.earthOrbitAngle,
-      );
+      drawTodayPanel(ctx, state.hud, innerStart, rDateNum);
       drawTodayDateRing(ctx, rDateNum, dayData.dayPad, isSelected);
     }
 

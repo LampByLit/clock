@@ -70,26 +70,70 @@ function drawIsoCarouselLine(
   ctx.fillText(carousel, cx, y);
 }
 
+/** Earth orbit e ≈ 0.0167; perihelion ≈ DOY 4 (Jan 4). */
+const ORBIT_ECCENTRICITY = 0.01671;
+const PERIHELION_DOY = 4;
+
+function trueAnomalyFromDoy(doy: number, daysInYear: number): number {
+  let m =
+    ((doy - PERIHELION_DOY) / daysInYear) * Math.PI * 2;
+  m %= Math.PI * 2;
+  if (m < 0) m += Math.PI * 2;
+  const e = ORBIT_ECCENTRICITY;
+  let E = m;
+  for (let i = 0; i < 10; i++) {
+    const d = E - e * Math.sin(E) - m;
+    E -= d / (1 - e * Math.cos(E));
+  }
+  return (
+    2 *
+    Math.atan2(
+      Math.sqrt(1 + e) * Math.sin(E / 2),
+      Math.sqrt(1 - e) * Math.cos(E / 2),
+    )
+  );
+}
+
+function orbitRadius(majorAxis: number, nu: number): number {
+  const e = ORBIT_ECCENTRICITY;
+  return (majorAxis * (1 - e * e)) / (1 + e * Math.cos(nu));
+}
+
 function drawMiniOrbit(
   ctx: CanvasRenderingContext2D,
-  earthOrbitAngle: number,
+  doy: number,
+  daysInYear: number,
   cx: number,
   cy: number,
-  radius: number,
+  semiMajor: number,
 ) {
+  const nu = trueAnomalyFromDoy(doy, daysInYear);
+  const er = orbitRadius(semiMajor, nu);
+  const ex = er * Math.cos(nu);
+  const ey = er * Math.sin(nu);
+
   ctx.save();
   ctx.translate(cx, cy);
+
   ctx.beginPath();
-  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  const steps = 72;
+  for (let i = 0; i <= steps; i++) {
+    const v = (i / steps) * Math.PI * 2;
+    const rr = orbitRadius(semiMajor, v);
+    const px = rr * Math.cos(v);
+    const py = rr * Math.sin(v);
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
   ctx.strokeStyle = "rgba(200, 255, 66, 0.5)";
   ctx.lineWidth = 1.8;
   ctx.stroke();
+
   ctx.beginPath();
   ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
   ctx.fillStyle = "#ffe9c4";
   ctx.fill();
-  const ex = Math.cos(earthOrbitAngle) * radius;
-  const ey = Math.sin(earthOrbitAngle) * radius;
+
   ctx.beginPath();
   ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
   ctx.fillStyle = "#8ecfff";
@@ -112,7 +156,6 @@ export function drawTodayPanel(
   hud: DialHud,
   innerStart: number,
   rDateNum: number,
-  earthOrbitAngle: number,
 ) {
   const statsR = innerStart + 62;
   const statsEndR = statsR + 380;
@@ -137,7 +180,7 @@ export function drawTodayPanel(
   ctx.save();
   ctx.translate(statsR, 0);
 
-  drawMiniOrbit(ctx, earthOrbitAngle, 36, -100, 32);
+  drawMiniOrbit(ctx, hud.dayOfYear, hud.daysInYear, 36, -132, 32);
 
   line(ctx, lx, -36, hud.utcTime, 14, LIME, "500", "left", colW * 2 + 12);
   line(ctx, lx, -14, hud.civilDate, 14, "rgba(255,255,255,0.9)", "400", "left", colW * 2 + 12);

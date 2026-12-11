@@ -124,6 +124,8 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
     isoLineAfterSign: "",
     carouselLine: "",
     hintLine: "",
+    dayOfYear: 1,
+    daysInYear: 365,
   };
   let lastHudKey = "";
 
