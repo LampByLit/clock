@@ -33,43 +33,51 @@ body,
   overflow: hidden;
 }
 
-.scene {
+.scene-canvas-wrap {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse at 30% 40%, #0a1220 0%, var(--bg) 55%);
+  background: radial-gradient(ellipse at 35% 45%, #0a1220 0%, var(--bg) 60%);
 }
 
-.scene-sun {
-  position: absolute;
-  left: 22%;
-  top: 48%;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #ffe8b0;
-  box-shadow: 0 0 40px 12px rgba(255, 200, 120, 0.35);
+.scene-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.scene-orbit {
+.scene-leaders {
   position: absolute;
-  left: 22%;
-  top: 48%;
-  width: min(52vw, 52vh);
-  aspect-ratio: 1;
-  margin: calc(min(52vw, 52vh) / -2) 0 0 calc(min(52vw, 52vh) / -2);
-  border: 1px solid rgba(110, 240, 194, 0.12);
-  border-radius: 50%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-.scene-earth {
+.scene-leaders line.leader {
+  stroke: rgba(155, 220, 255, 0.35);
+  stroke-width: 1;
+}
+
+.scene-labels {
   position: absolute;
-  left: calc(22% + min(52vw, 52vh) * 0.38);
-  top: calc(48% - 5px);
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 30% 30%, #5eb3ff, #1a3a5c);
-  box-shadow: 0 0 12px rgba(94, 179, 255, 0.5);
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.body-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+  color: var(--pixel);
+  text-shadow: 0 0 12px rgba(110, 240, 194, 0.35);
+  transition: opacity 0.4s ease;
+}
+
+.body-label-earth .pixel {
+  color: var(--accent);
 }
 
 .hud {

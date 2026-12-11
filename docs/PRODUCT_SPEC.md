@@ -121,9 +121,9 @@ Holidays: fetch from **Nager.Date** using ISO country from GeoIP; fallback US+GB
 
 ## Build phases
 
-1. **Phase A** — SPA shell, GeoIP TZ, hero clock, leap/year math, settings (12/24h).
-2. **Phase B** — Horizons + fallback; true-scale scene; Earth PBR; camera FSM.
-3. **Phase C** — Labels/leader lines; inner planets; tier 1 stats live.
+1. **Phase A** — SPA shell, GeoIP TZ, hero clock, leap/year math, settings (12/24h). ✅
+2. **Phase B** — Horizons + `astronomy-engine` fallback; true-scale Three.js scene; Earth atmosphere; camera FSM; HUD labels/leaders; `/api/ephemeris`. ✅
+3. **Phase C** — Tier-2 carousel expansion (lunar, seasonal, DONKI, holidays, Wikipedia).
 4. **Phase D** — Carousel engine + NASA + Wikipedia + holidays.
 5. **Phase E** — Edge proxy, caching, degradation UX (invisible if possible).
 6. **Phase F (v1.1)** — EPIC texture sync; optional GIBS clouds.

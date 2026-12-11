@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import geoip from "geoip-lite";
 import { find as findTimezone } from "geo-tz";
+import { ephemerisRouter } from "./routes/ephemeris.js";
 import { nasaRouter } from "./routes/nasa.js";
 import { createGeoHandler } from "./geo.js";
 
@@ -21,6 +22,7 @@ app.get("/api/health", (_req, res) => {
 
 app.get("/api/geo", createGeoHandler(geoip, findTimezone));
 
+app.use("/api/ephemeris", ephemerisRouter);
 app.use("/api/nasa", nasaRouter);
 
 app.use(express.static(clientDist));

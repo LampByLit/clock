@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "astronomy-engine": "^2.1.19",
     "express": "^4.21.2",
     "geo-tz": "^8.1.4",
     "geoip-lite": "^1.4.10"

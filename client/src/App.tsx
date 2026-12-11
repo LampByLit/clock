@@ -13,7 +13,8 @@ import {
 } from "./format";
 import { useGeo } from "./hooks/useGeo";
 import { useNow } from "./hooks/useNow";
-import { ScenePlaceholder } from "./ScenePlaceholder";
+import { useEphemeris } from "./hooks/useEphemeris";
+import { OrbitalScene } from "./scene/OrbitalScene";
 import { StatCarousel } from "./StatCarousel";
 
 const HOUR12_KEY = "clock.hour12";
@@ -29,6 +30,7 @@ function readHour12(): boolean {
 export function App() {
   const now = useNow();
   const geo = useGeo();
+  const eph = useEphemeris();
   const [hour12, setHour12] = useState(readHour12);
 
   const tz = geo.timezone;
@@ -51,16 +53,28 @@ export function App() {
   const carouselItems = useMemo(
     () => [
       `ISO ${formatIsoDate(now, tz)} · week ${week}`,
+      `${eph.earthSunDistanceAu.toFixed(6)} AU · ${(eph.earthSunDistanceAu * 149_597_870.7).toLocaleString("en-US", { maximumFractionDigits: 0 })} km`,
+      `ephemeris ${eph.source}${eph.error ? ` · ${eph.error}` : ""}`,
       `leap ${progress.daysInYear === 366 ? "yes" : "no"} · ${geo.country ?? "—"}`,
       `${tropicalSunSign(now, tz)} · ${chineseZodiacAnimal(now, tz)}`,
       geo.error ?? `zone ${tz}`,
     ],
-    [now, tz, week, progress.daysInYear, geo.country, geo.error],
+    [
+      now,
+      tz,
+      week,
+      progress.daysInYear,
+      geo.country,
+      geo.error,
+      eph.earthSunDistanceAu,
+      eph.source,
+      eph.error,
+    ],
   );
 
   return (
     <div className="app">
-      <ScenePlaceholder />
+      <OrbitalScene ephemeris={eph} />
       <div className="hud">
         <header className="hud-top">
           <span className="pixel tag">LIVE</span>
@@ -99,7 +113,7 @@ export function App() {
 
         <footer className="hud-foot">
           <span className="dim">
-            {geo.loading ? "locating…" : "orbital clock · phase A"}
+            {geo.loading ? "locating…" : "orbital clock · phase B"}
           </span>
         </footer>
       </div>
