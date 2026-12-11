@@ -79,7 +79,8 @@ export function drawDialTexture(
   const rCW = HALF * 0.558;
   const rDateNum = HALF * 0.592;
   const rDateDay = HALF * 0.616;
-  const rRimEvents = HALF * 0.668;
+  const rRimInner = HALF * 0.642;
+  const rRimOuter = HALF * 0.86;
 
   ctx.beginPath();
   ctx.arc(HALF, HALF, HALF * 0.58, 0, Math.PI * 2);
@@ -189,8 +190,8 @@ export function drawDialTexture(
       drawRimEvents(
         ctx,
         [...rimEvents],
-        rRimEvents,
-        state.daysInYear,
+        rRimInner,
+        rRimOuter,
         isToday,
       );
     }

@@ -50,8 +50,19 @@ export async function getDialEvents(
     pushEvent(byDate, key, { title: n.title, kind: "news" });
   }
 
+  const MAX_NEWS_PER_DAY = 3;
   for (const key of Object.keys(byDate)) {
-    byDate[key] = sortDay(byDate[key]!);
+    const sorted = sortDay(byDate[key]!);
+    const keep: DialEvent[] = [];
+    let news = 0;
+    for (const ev of sorted) {
+      if (ev.kind === "news") {
+        if (news >= MAX_NEWS_PER_DAY) continue;
+        news += 1;
+      }
+      keep.push(ev);
+    }
+    byDate[key] = keep;
   }
 
   return {
