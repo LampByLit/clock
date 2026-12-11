@@ -37,6 +37,18 @@ export function preloadZodiacImages(): void {
   }
 }
 
+/** Horizontal advance for layout (glyph + gap), without drawing. */
+export function measureZodiacSignAdvance(
+  id: TropicalSignId,
+  height: number,
+  gap = 5,
+): number {
+  const img = cache.get(id);
+  if (!img?.complete || img.naturalWidth === 0) return 0;
+  const w = (img.naturalWidth / img.naturalHeight) * height;
+  return w + gap;
+}
+
 /** Draw white zodiac glyph; returns horizontal advance including gap. */
 export function drawZodiacSign(
   ctx: CanvasRenderingContext2D,

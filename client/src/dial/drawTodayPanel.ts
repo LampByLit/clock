@@ -1,7 +1,11 @@
 import type { DialHud } from "./drawDial";
 import { LIME, LIME_DIM, LIME_SOFT } from "./colors";
 import { drawMoonPhase } from "../moon/visual";
-import { drawZodiacSign, drawZodiacWatermark } from "../zodiac/images";
+import {
+  drawZodiacSign,
+  drawZodiacWatermark,
+  measureZodiacSignAdvance,
+} from "../zodiac/images";
 
 const MONO = '"JetBrains Mono", monospace';
 /** Right edge of hero block — wide enough for 12h `88:88:88 pm` at 38px mono */
@@ -35,88 +39,76 @@ function line(
   ctx.fillText(t, x, y);
 }
 
-function drawIsoZodiacLine(
+const ISO_CAROUSEL_SEP = "  ·  ";
+const ISO_CAROUSEL_BASE_SIZE = 11;
+const ISO_CAROUSEL_MIN_SIZE = 6.5;
+
+function measureIsoCarouselWidth(
+  ctx: CanvasRenderingContext2D,
+  hud: DialHud,
+  size: number,
+  glyphH: number,
+): number {
+  const font = `400 ${size}px "Inter", sans-serif`;
+  ctx.font = font;
+  return (
+    ctx.measureText(hud.isoLine).width +
+    measureZodiacSignAdvance(hud.sunSignId, glyphH) +
+    ctx.measureText(hud.isoLineAfterSign).width +
+    ctx.measureText(ISO_CAROUSEL_SEP).width +
+    ctx.measureText(hud.carouselLine).width
+  );
+}
+
+function isoCarouselFontSize(
+  ctx: CanvasRenderingContext2D,
+  hud: DialHud,
+  maxWidth: number,
+): { size: number; glyphH: number } {
+  for (let size = ISO_CAROUSEL_BASE_SIZE; size >= ISO_CAROUSEL_MIN_SIZE; size -= 0.25) {
+    const glyphH = (size / ISO_CAROUSEL_BASE_SIZE) * 13;
+    if (measureIsoCarouselWidth(ctx, hud, size, glyphH) <= maxWidth) {
+      return { size, glyphH };
+    }
+  }
+  const glyphH = (ISO_CAROUSEL_MIN_SIZE / ISO_CAROUSEL_BASE_SIZE) * 13;
+  return { size: ISO_CAROUSEL_MIN_SIZE, glyphH };
+}
+
+/** ISO week · zodiac · rotating stat — one line, scales down to fit (no truncation). */
+function drawIsoCarouselLine(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   hud: DialHud,
   maxWidth: number,
 ) {
-  const size = 11;
-  const glyphH = 13;
+  const { size, glyphH } = isoCarouselFontSize(ctx, hud, maxWidth);
+  let totalW = measureIsoCarouselWidth(ctx, hud, size, glyphH);
+  const scale = totalW > maxWidth ? maxWidth / totalW : 1;
+
+  ctx.save();
+  if (scale < 1) {
+    ctx.translate(x, y);
+    ctx.scale(scale, 1);
+    ctx.translate(-x, -y);
+  }
+
   ctx.font = `400 ${size}px "Inter", sans-serif`;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   ctx.fillStyle = LIME;
 
   let cx = x;
-  const limit = x + maxWidth;
   ctx.fillText(hud.isoLine, cx, y);
   cx += ctx.measureText(hud.isoLine).width;
-  if (cx > limit) return;
   cx += drawZodiacSign(ctx, hud.sunSignId, cx, y, glyphH);
-  if (cx > limit) return;
-
-  let tail = hud.isoLineAfterSign;
-  while (
-    tail.length > 1 &&
-    cx + ctx.measureText(`${tail}…`).width > limit
-  ) {
-    tail = tail.slice(0, -1);
-  }
-  if (tail !== hud.isoLineAfterSign) tail = `${tail}…`;
-  ctx.fillText(tail, cx, y);
-}
-
-/** Rotating stat — full width below ISO row; wraps to two lines before truncating. */
-function drawCarouselLine(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  text: string,
-  maxWidth: number,
-) {
-  const size = 11;
-  const lineGap = 14;
-  const font = `400 ${size}px "Inter", sans-serif`;
-  ctx.font = font;
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = LIME;
-
-  if (!text) return;
-
-  if (ctx.measureText(text).width <= maxWidth) {
-    ctx.fillText(text, x, y);
-    return;
-  }
-
-  const words = text.split(/\s+/);
-  let line1 = "";
-  let i = 0;
-  for (; i < words.length; i++) {
-    const next = line1 ? `${line1} ${words[i]}` : words[i]!;
-    if (ctx.measureText(next).width > maxWidth && line1) break;
-    line1 = next;
-  }
-  const rest = words.slice(i).join(" ");
-  if (!rest) {
-    let t = line1;
-    while (t.length > 1 && ctx.measureText(`${t}…`).width > maxWidth) {
-      t = t.slice(0, -1);
-    }
-    ctx.fillText(t !== line1 ? `${t}…` : t, x, y);
-    return;
-  }
-
-  ctx.fillText(line1, x, y);
-
-  let line2 = rest;
-  while (line2.length > 1 && ctx.measureText(`${line2}…`).width > maxWidth) {
-    line2 = line2.slice(0, -1);
-  }
-  if (line2 !== rest) line2 = `${line2}…`;
-  ctx.fillText(line2, x, y + lineGap);
+  ctx.fillText(hud.isoLineAfterSign, cx, y);
+  cx += ctx.measureText(hud.isoLineAfterSign).width;
+  ctx.fillText(ISO_CAROUSEL_SEP, cx, y);
+  cx += ctx.measureText(ISO_CAROUSEL_SEP).width;
+  ctx.fillText(hud.carouselLine, cx, y);
+  ctx.restore();
 }
 
 /**
@@ -130,10 +122,10 @@ export function drawTodayPanel(
   rDateNum: number,
 ) {
   const statsR = innerStart + 62;
-  const statsEndR = statsR + 380;
+  const statsEndR = statsR + 420;
   const rMonth = rDateNum * (0.525 / 0.592);
   /* Right-aligned hero: tuck inward so long 12h times clear DEC on nearby day-6 spokes. */
-  const timeR = Math.min(statsEndR - 72, rMonth - 160);
+  const timeR = Math.min(statsEndR - 52, rMonth - 148);
   const colW = 165;
   const lx = 0;
   const rx = colW + 16;
@@ -162,10 +154,8 @@ export function drawTodayPanel(
   line(ctx, lx, 66, hud.yearColLeft3, 11.5, "rgba(255,255,255,0.58)", "400", "left", colW);
   line(ctx, rx, 66, hud.orbitColRight3, 11.5, "rgba(255,255,255,0.58)", "400", "left", colW);
 
-  const hudTextW = colW * 2 + 40;
-  const carouselW = Math.max(hudTextW, timeR - statsR - 16);
-  drawIsoZodiacLine(ctx, lx, 82, hud, hudTextW);
-  drawCarouselLine(ctx, lx, 100, hud.carouselLine, carouselW);
+  const isoCarouselW = Math.max(colW * 2 + 40, timeR - statsR - 12);
+  drawIsoCarouselLine(ctx, lx, 86, hud, isoCarouselW);
 
   ctx.restore();
 
