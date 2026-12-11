@@ -126,7 +126,10 @@ export function drawTodayPanel(
   const hudBottom = 100;
   const hudCenterX = (statsR + timeR) / 2;
   const hudCenterY = (hudTop + hudBottom) / 2;
-  const watermarkH = Math.min(timeR - statsR + HERO_TIME_SLOT_W * 0.35, hudBottom - hudTop) * 0.92;
+  const watermarkH = Math.min(
+    timeR - statsR + HERO_TIME_SLOT_W * 0.55,
+    (hudBottom - hudTop) * 1.35,
+  );
   drawZodiacWatermark(ctx, hud.sunSignId, hudCenterX, hudCenterY, watermarkH);
 
   /* Stats + orbit: inner (sharp along focal axis) */
