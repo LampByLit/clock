@@ -148,7 +148,7 @@ export function drawDialTexture(
         rDateNum,
         state.earthOrbitAngle,
       );
-      drawTodayDateRing(ctx, rDateNum, rDateDay, isSelected);
+      drawTodayDateRing(ctx, rDateNum, isSelected);
     }
 
     if (!isToday) {

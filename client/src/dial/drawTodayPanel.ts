@@ -62,7 +62,7 @@ function drawMiniOrbit(
 
 /**
  * All HUD sits near y≈0 on today's spoke so it stays on the sharp focal band.
- * Layout: [ inner stats block ] — [ hero time ] — [ TODAY + ring around 11 Fri ]
+ * Layout: [ inner stats block ] — [ hero time ] — [ TODAY + ring on date num ]
  */
 export function drawTodayPanel(
   ctx: CanvasRenderingContext2D,
@@ -109,21 +109,14 @@ export function drawTodayPanel(
   ctx.restore();
 }
 
-/** Ring around today's date num + weekday; "TODAY" sits just inward (left) of the ring. */
+/** Ring on today's date number only (CodePen ref); "TODAY" just inward of the ring. */
 export function drawTodayDateRing(
   ctx: CanvasRenderingContext2D,
   rDateNum: number,
-  rDateDay: number,
   selected: boolean,
 ) {
-  const padInner = 10;
-  const padOuter = 10;
-  const dayNumW = 24;
-  const weekdayW = 44;
-  const left = rDateNum - padInner;
-  const right = rDateDay + weekdayW + padOuter;
-  const cx = (left + right) / 2;
-  const ringR = (right - left) / 2;
+  const cx = rDateNum + 14;
+  const ringR = 25;
 
   ctx.beginPath();
   ctx.arc(cx, 0, ringR, 0, Math.PI * 2);
