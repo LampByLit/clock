@@ -1,5 +1,6 @@
 import type { DialHud } from "./drawDial";
 import { LIME, LIME_DIM, LIME_SOFT } from "./colors";
+import { drawMoonPhase } from "../moon/visual";
 import { drawZodiacSign, drawZodiacWatermark } from "../zodiac/images";
 
 const MONO = '"JetBrains Mono", monospace';
@@ -158,6 +159,9 @@ export function drawTodayPanel(
   line(ctx, 0, -46, hud.localTime, 38, "#f5f7fa", "300", "right", HERO_TIME_SLOT_W, MONO);
   line(ctx, 0, -8, hud.timezoneLine, 12.5, LIME_DIM, "400", "right", HERO_TIME_SLOT_W, MONO);
   ctx.restore();
+
+  const moonSpokeR = timeR + (rDateNum - timeR) * 0.42;
+  drawMoonPhase(ctx, moonSpokeR, 0, 58);
 }
 
 /** Ring on today's date number only (CodePen ref); "TODAY" just inward of the ring. */

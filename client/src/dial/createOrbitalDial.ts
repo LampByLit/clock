@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { onMoonVisualReady } from "../moon/visual";
 import { onZodiacImagesReady, preloadZodiacImages } from "../zodiac/images";
 import { drawDialTexture, TEX_SIZE, type DialHud } from "./drawDial";
 import { buildYearDays, todayKey, type YearDay } from "./yearDays";
@@ -148,6 +149,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
 
   preloadZodiacImages();
   const offZodiacReady = onZodiacImagesReady(() => redrawDial());
+  const offMoonReady = onMoonVisualReady(() => redrawDial());
 
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -486,6 +488,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
       dialTexture.dispose();
       container.removeChild(webglElement);
       offZodiacReady();
+      offMoonReady();
     },
     setNow(d: Date) {
       now = d;

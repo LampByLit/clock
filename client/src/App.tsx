@@ -24,6 +24,7 @@ import {
 import { useGeo } from "./hooks/useGeo";
 import { useNow } from "./hooks/useNow";
 import { useEphemeris } from "./hooks/useEphemeris";
+import { useMoonVisual } from "./hooks/useMoonVisual";
 
 const HOUR12_KEY = "clock.hour12";
 
@@ -45,6 +46,7 @@ export function App() {
   const [carouselIndex, setCarouselIndex] = useState(0);
 
   const tz = geo.timezone;
+  useMoonVisual(now, tz, geo.latitude, geo.longitude);
   const progress = useMemo(() => yearProgress(now, tz), [now, tz]);
   const { week } = useMemo(() => isoWeek(now, tz), [now, tz]);
   const hourOfYear = Math.floor(progress.hoursElapsed);

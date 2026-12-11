@@ -12,7 +12,7 @@ Orbital wall clock — live civil time with heliocentric context. See [docs/PROD
 
 ```powershell
 npm install
-cp .env.example .env   # set NASA_API_KEY
+cp .env.example .env   # NASA_API_KEY + FREEASTRO_API_KEY
 npm run dev
 ```
 
@@ -23,6 +23,7 @@ Open http://localhost:5173 (Vite proxies `/api` to port 3000).
 1. New project → **Deploy from GitHub** → `LampByLit/clock`
 2. Variables:
    - `NASA_API_KEY` — from [api.nasa.gov](https://api.nasa.gov) (server only)
+   - `FREEASTRO_API_KEY` — from [freeastroapi.com](https://www.freeastroapi.com/) (moon phase SVG on dial)
    - Railway sets `PORT` automatically
 3. Build: `npm run build` (install is `npm ci` via Nixpacks) · Start: `npm start`
 4. **One service** at repo root (not separate `client` / `server` apps).
