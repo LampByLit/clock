@@ -1,17 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   chineseZodiacAnimal,
-  isGregorianLeapYear,
   tropicalSunSignId,
   yearInZone,
   yearProgress,
 } from "./calendar";
-import {
-  daysUntilNextSolsticeEvent,
-  julianDate,
-  modifiedJulianDate,
-  moonPhase,
-} from "./astroExtras";
+import { moonPhase } from "./astroExtras";
+import { buildCarouselLines } from "./carouselStats";
 import { OrbitalDial } from "./dial/OrbitalDial";
 import type { DialHud } from "./dial/drawDial";
 import {
@@ -25,6 +20,7 @@ import { useGeo } from "./hooks/useGeo";
 import { useNow } from "./hooks/useNow";
 import { useEphemeris } from "./hooks/useEphemeris";
 import { useMoonVisual } from "./hooks/useMoonVisual";
+import { KM_PER_AU } from "./ephemeris/helpers";
 
 const HOUR12_KEY = "clock.hour12";
 
@@ -35,8 +31,6 @@ function readHour12(): boolean {
     return false;
   }
 }
-
-const KM_PER_AU = 149_597_870.7;
 
 export function App() {
   const geo = useGeo();
@@ -56,14 +50,29 @@ export function App() {
     ? Math.atan2(earth.y, earth.x)
     : (progress.dayOfYear / progress.daysInYear) * Math.PI * 2;
 
+  const carouselTick = Math.floor(now.getTime() / 60_000);
   const carouselLines = useMemo(
-    () => [
-      `${eph.source} ephemeris · ${geo.country ?? "—"} · leap ${isGregorianLeapYear(y) ? "yes" : "no"}`,
-      `orbital speed ${earth ? (Math.hypot(earth.vx, earth.vy, earth.vz) * KM_PER_AU).toFixed(2) : "—"} km/s`,
-      `JD ${julianDate(now).toFixed(2)} · MJD ${modifiedJulianDate(now).toFixed(2)}`,
-      daysUntilNextSolsticeEvent(now, tz),
+    () =>
+      buildCarouselLines({
+        now,
+        timeZone: tz,
+        eph,
+        country: geo.country,
+        latitude: geo.latitude,
+        longitude: geo.longitude,
+        civilYear: y,
+      }),
+    [
+      carouselTick,
+      tz,
+      eph.epoch,
+      eph.source,
+      eph.earthSunDistanceAu,
+      geo.country,
+      geo.latitude,
+      geo.longitude,
+      y,
     ],
-    [eph.source, geo.country, y, earth, now, tz],
   );
 
   useEffect(() => {
