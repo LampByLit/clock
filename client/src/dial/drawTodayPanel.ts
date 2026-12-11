@@ -168,9 +168,12 @@ export function drawTodayPanel(
 export function drawTodayDateRing(
   ctx: CanvasRenderingContext2D,
   rDateNum: number,
+  dayPad: string,
   selected: boolean,
 ) {
-  const cx = rDateNum + 14;
+  ctx.font = '600 17px "JetBrains Mono", monospace';
+  const numW = ctx.measureText(dayPad).width;
+  const cx = rDateNum + numW / 2;
   const ringR = 25;
 
   ctx.beginPath();
