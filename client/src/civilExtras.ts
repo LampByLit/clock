@@ -115,8 +115,8 @@ export function dstChangeInDays(now: Date, timeZone: string): string | null {
     const off1 = zoneOffsetMs(t, timeZone);
     if (off1 !== off0) {
       const longer = off1 > off0;
-      const label = longer ? "local clocks jump forward" : "local clocks fall back";
-      return `${d}d until ${label}`;
+      const label = longer ? "DST · clocks forward" : "DST · clocks back";
+      return `${d}d to ${label}`;
     }
   }
   return null;

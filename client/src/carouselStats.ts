@@ -108,11 +108,7 @@ function perihelionAphelionDay(now: Date, distAu: number): string {
   if (dPeri < 0) dPeri += progress.daysInYear;
   let dAph = aphApprox - doy;
   if (dAph < 0) dAph += progress.daysInYear;
-  const nearer =
-    distAu < 1.0
-      ? `approaching Sun · perihelion in ~${dPeri}d`
-      : `receding from Sun · aphelion in ~${dAph}d`;
-  return nearer;
+  return distAu < 1.0 ? `~${dPeri}d to perihelion` : `~${dAph}d to aphelion`;
 }
 
 function observerLines(
@@ -204,7 +200,7 @@ function observerLines(
   if (civilDawn && civilDusk && civilDusk.date > civilDawn.date) {
     const twi =
       (civilDusk.date.getTime() - civilDawn.date.getTime()) / 3_600_000;
-    push(lines, `Civil twilight span ${twi.toFixed(1)} h`);
+    push(lines, `civil twilight ${twi.toFixed(1)} h`);
   }
 
   const moonRise = Astronomy.SearchRiseSet(
@@ -263,8 +259,8 @@ export function buildCarouselLines(input: BuildInput): string[] {
     push(
       lines,
       radial >= 0
-        ? `receding from Sun ${radial.toFixed(2)} km/s radial`
-        : `approaching Sun ${Math.abs(radial).toFixed(2)} km/s radial`,
+        ? `radial +${radial.toFixed(2)} km/s from Sun`
+        : `radial −${Math.abs(radial).toFixed(2)} km/s toward Sun`,
     );
     push(lines, perihelionAphelionDay(now, eph.earthSunDistanceAu));
     push(
@@ -275,7 +271,8 @@ export function buildCarouselLines(input: BuildInput): string[] {
     push(lines, `ecliptic longitude ${lonEcl.toFixed(1)}°`);
   }
 
-  push(lines, `JD ${julianDate(now).toFixed(2)} · MJD ${modifiedJulianDate(now).toFixed(2)}`);
+  push(lines, `JD ${julianDate(now).toFixed(2)}`);
+  push(lines, `MJD ${modifiedJulianDate(now).toFixed(2)}`);
   push(lines, `unix ${Math.floor(now.getTime() / 1000)}`);
 
   const seasonEv = nextSeasonalEvent(now);
