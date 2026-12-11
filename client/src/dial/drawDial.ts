@@ -32,11 +32,11 @@ export type DialDrawState = {
 
 function drawTodayIndicator(
   ctx: CanvasRenderingContext2D,
-  radius: number,
+  centerR: number,
   selected: boolean,
 ) {
   ctx.beginPath();
-  ctx.arc(radius + 14, 0, 25, 0, Math.PI * 2);
+  ctx.arc(centerR, 0, 25, 0, Math.PI * 2);
   ctx.fillStyle = selected ? LIME_SOFT : "rgba(255,255,255,0.08)";
   ctx.fill();
   ctx.strokeStyle = selected ? LIME : "rgba(255,255,255,0.35)";
@@ -85,6 +85,8 @@ export function drawDialTexture(
   const rCW = HALF * 0.558;
   const rDateNum = HALF * 0.592;
   const rDateDay = HALF * 0.616;
+  /** Green TODAY ring: on spoke, outside weekday column */
+  const rTodayMarker = rDateDay + 64;
 
   ctx.beginPath();
   ctx.arc(HALF, HALF, HALF * 0.58, 0, Math.PI * 2);
@@ -127,7 +129,7 @@ export function drawDialTexture(
       ctx.save();
       ctx.translate(rMonth, 0);
       ctx.rotate(-Math.PI / 2);
-      ctx.font = '600 40px "Space Grotesk", sans-serif';
+      ctx.font = '600 40px "Inter", sans-serif';
       ctx.fillStyle =
         dayData.month === activeMonth ? "#f8fafc" : "rgba(255,255,255,0.72)";
       ctx.textAlign = "center";
@@ -162,8 +164,8 @@ export function drawDialTexture(
         rDateNum,
         state.earthOrbitAngle,
       );
-      drawTodayIndicator(ctx, rDateNum, isSelected);
-      drawTodayRimLabel(ctx, rDateNum);
+      drawTodayIndicator(ctx, rTodayMarker, isSelected);
+      drawTodayRimLabel(ctx, rTodayMarker);
     }
 
     if (!isToday) {

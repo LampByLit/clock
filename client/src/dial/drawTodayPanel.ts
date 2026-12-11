@@ -62,7 +62,7 @@ function drawMiniOrbit(
 
 /**
  * All HUD sits near y≈0 on today's spoke so it stays on the sharp focal band.
- * Layout: [ inner stats block ] — [ hero time ] — [ rim: TODAY + 11 Fri ]
+ * Layout: [ inner stats block ] — [ hero time ] — [ 11 Fri | outer TODAY ring ]
  */
 export function drawTodayPanel(
   ctx: CanvasRenderingContext2D,
@@ -74,8 +74,8 @@ export function drawTodayPanel(
   const statsR = innerStart + 62;
   const statsEndR = statsR + 380;
   const rMonth = rDateNum * (0.525 / 0.592);
-  /* Right-aligned hero: outer edge stays inside month ring (DEC on day-6 spokes). */
-  const timeR = Math.min(statsEndR + 28, rMonth - 80);
+  /* Right-aligned hero: tuck inward so long 12h times clear DEC on nearby day-6 spokes. */
+  const timeR = Math.min(statsEndR - 72, rMonth - 160);
   const colW = 165;
   const lx = 0;
   const rx = colW + 16;
@@ -109,10 +109,10 @@ export function drawTodayPanel(
   ctx.restore();
 }
 
-export function drawTodayRimLabel(ctx: CanvasRenderingContext2D, rDateNum: number) {
+export function drawTodayRimLabel(ctx: CanvasRenderingContext2D, markerR: number) {
   ctx.font = '500 11px "JetBrains Mono", monospace';
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "bottom";
   ctx.fillStyle = LIME;
-  ctx.fillText("TODAY", rDateNum, -20);
+  ctx.fillText("TODAY", markerR, -30);
 }
