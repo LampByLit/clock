@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 type Props = {
   items: string[];
@@ -27,24 +27,9 @@ export function StatCarousel({ items, dwellMs, fadeMs }: Props) {
   const text = items[index] ?? "";
 
   return (
-    <Card className="carousel" data-visible={visible}>
-      <span className="pixel carousel-text">{text}</span>
-    </Card>
-  );
-}
-
-function Card({
-  className,
-  children,
-  ...rest
-}: {
-  className?: string;
-  children: ReactNode;
-  "data-visible"?: boolean;
-}) {
-  return (
-    <div className={className} {...rest}>
-      {children}
+    <div className="stat-card" data-visible={visible}>
+      <span className="stat-dot" />
+      <span className="stat-line mono">{text}</span>
     </div>
   );
 }

@@ -33,6 +33,15 @@ export function formatWeekdayDate(now: Date, timeZone: string): string {
   }).format(now);
 }
 
+export function formatShortDateHeading(now: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  }).format(now);
+}
+
 export function formatIsoDate(now: Date, timeZone: string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone,
@@ -41,6 +50,20 @@ export function formatIsoDate(now: Date, timeZone: string): string {
     day: "2-digit",
   }).format(now);
   return parts;
+}
+
+export function monthIndexInZone(now: Date, timeZone: string): number {
+  const m = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    month: "numeric",
+  }).format(now);
+  return Number(m) - 1;
+}
+
+export function yearInZone(now: Date, timeZone: string): number {
+  return Number(
+    new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric" }).format(now),
+  );
 }
 
 export function isoWeek(now: Date, timeZone: string): { week: number; year: number } {

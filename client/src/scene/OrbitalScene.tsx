@@ -87,7 +87,7 @@ export function OrbitalScene({ ephemeris }: Props) {
     for (const id of allBodies) {
       const root = document.createElement("div");
       root.className = `body-label${id === "earth" ? " body-label-earth" : ""}`;
-      root.innerHTML = `<span class="pixel">${LABELS[id]}</span>`;
+      root.textContent = LABELS[id];
       labelLayer.appendChild(root);
       const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
       line.classList.add("leader");
@@ -226,9 +226,9 @@ function makeBodyMesh(id: BodyId, radius: number): THREE.Mesh {
 function makeAtmosphere(radius: number): THREE.Mesh {
   const geo = new THREE.SphereGeometry(radius * 1.03, 48, 48);
   const mat = new THREE.MeshBasicMaterial({
-    color: 0x6ef0c2,
+    color: 0x7dd3fc,
     transparent: true,
-    opacity: 0.12,
+    opacity: 0.11,
     depthWrite: false,
   });
   return new THREE.Mesh(geo, mat);
@@ -243,9 +243,9 @@ function makeOrbitRing(): THREE.LineLoop {
   }
   const geo = new THREE.BufferGeometry().setFromPoints(pts);
   const mat = new THREE.LineBasicMaterial({
-    color: 0x6ef0c2,
+    color: 0xe89b3c,
     transparent: true,
-    opacity: 0.14,
+    opacity: 0.16,
   });
   const line = new THREE.LineLoop(geo, mat);
   line.scale.setScalar(1);
