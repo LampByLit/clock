@@ -73,8 +73,9 @@ export function drawTodayPanel(
 ) {
   const statsR = innerStart + 62;
   const statsEndR = statsR + 380;
-  const rimInR = rDateNum - 48;
-  const timeR = statsEndR + (rimInR - statsEndR) * 0.22;
+  const rMonth = rDateNum * (0.525 / 0.592);
+  /* Right-aligned hero: outer edge stays inside month ring (DEC on day-6 spokes). */
+  const timeR = Math.min(statsEndR + 28, rMonth - 80);
   const colW = 165;
   const lx = 0;
   const rx = colW + 16;
@@ -101,10 +102,10 @@ export function drawTodayPanel(
 
   ctx.restore();
 
-  /* Hero clock: inside dial, above the spoke (clear of rim ticks) */
+  /* Hero clock: above spoke, grows inward so it cannot reach rMonth / DEC */
   ctx.save();
   ctx.translate(timeR, 0);
-  line(ctx, 0, -46, hud.localTime, 38, "#f5f7fa", "300", rDateNum - timeR - 20);
+  line(ctx, 0, -46, hud.localTime, 38, "#f5f7fa", "300", timeR - statsR - 24, "right");
   ctx.restore();
 }
 

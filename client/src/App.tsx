@@ -58,7 +58,7 @@ export function App() {
   const carouselLines = useMemo(
     () => [
       `${eph.source} ephemeris · ${geo.country ?? "—"} · leap ${isGregorianLeapYear(y) ? "yes" : "no"}`,
-      `orbital speed ${earth ? Math.hypot(earth.vx, earth.vy, earth.vz).toFixed(6) : "—"} au/s`,
+      `orbital speed ${earth ? (Math.hypot(earth.vx, earth.vy, earth.vz) * KM_PER_AU).toFixed(2) : "—"} km/s`,
       `JD ${julianDate(now).toFixed(2)} · MJD ${modifiedJulianDate(now).toFixed(2)}`,
       daysUntilNextSolsticeEvent(now, tz),
     ],
