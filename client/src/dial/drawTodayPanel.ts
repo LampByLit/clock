@@ -2,6 +2,10 @@ import type { DialHud } from "./drawDial";
 import { LIME, LIME_DIM, LIME_SOFT } from "./colors";
 import { drawZodiacSign } from "../zodiac/images";
 
+const MONO = '"JetBrains Mono", monospace';
+/** Right edge of hero block — wide enough for 12h `88:88:88 pm` at 38px mono */
+const HERO_TIME_SLOT_W = 318;
+
 function line(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -12,16 +16,18 @@ function line(
   weight = "400",
   align: CanvasTextAlign = "left",
   maxWidth?: number,
+  fontFamily = '"Inter", sans-serif',
 ) {
   let t = text;
+  const font = `${weight} ${size}px ${fontFamily}`;
   if (maxWidth) {
-    ctx.font = `${weight} ${size}px "Inter", sans-serif`;
+    ctx.font = font;
     while (t.length > 1 && ctx.measureText(`${t}…`).width > maxWidth) {
       t = t.slice(0, -1);
     }
     if (t !== text) t = `${t}…`;
   }
-  ctx.font = `${weight} ${size}px "Inter", sans-serif`;
+  ctx.font = font;
   ctx.textAlign = align;
   ctx.textBaseline = "middle";
   ctx.fillStyle = color;
@@ -136,11 +142,11 @@ export function drawTodayPanel(
 
   ctx.restore();
 
-  /* Hero clock + timezone: above spoke, right-aligned inward of month labels */
+  /* Hero clock: fixed slot so digit ticks do not shift (proportional Inter jitters). */
   ctx.save();
   ctx.translate(timeR, 0);
-  line(ctx, 0, -46, hud.localTime, 38, "#f5f7fa", "300", "right", timeR - statsR - 24);
-  line(ctx, 0, -8, hud.timezoneLine, 12.5, LIME_DIM, "400", "right", timeR - statsR - 24);
+  line(ctx, 0, -46, hud.localTime, 38, "#f5f7fa", "300", "right", HERO_TIME_SLOT_W, MONO);
+  line(ctx, 0, -8, hud.timezoneLine, 12.5, LIME_DIM, "400", "right", HERO_TIME_SLOT_W, MONO);
   ctx.restore();
 }
 
