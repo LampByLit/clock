@@ -24,11 +24,22 @@ import { KM_PER_AU } from "./ephemeris/helpers";
 
 const HOUR12_KEY = "clock.hour12";
 
+/** `false` = 24-hour display (default). Only `"1"` in storage enables 12-hour. */
 function readHour12(): boolean {
   try {
-    return localStorage.getItem(HOUR12_KEY) === "1";
+    const v = localStorage.getItem(HOUR12_KEY);
+    if (v === null) return false;
+    return v === "1";
   } catch {
     return false;
+  }
+}
+
+function persistHour12(use12Hour: boolean) {
+  try {
+    localStorage.setItem(HOUR12_KEY, use12Hour ? "1" : "0");
+  } catch {
+    /* ignore */
   }
 }
 
@@ -37,7 +48,14 @@ export function App() {
   const tz = geo.timezone;
   const now = useNow(tz);
   const eph = useEphemeris();
-  const [hour12, setHour12] = useState(readHour12);
+  const [hour12, setHour12] = useState(() => readHour12());
+
+  useEffect(() => {
+    if (typeof localStorage === "undefined") return;
+    if (localStorage.getItem(HOUR12_KEY) === null) {
+      persistHour12(false);
+    }
+  }, []);
   const [carouselIndex, setCarouselIndex] = useState(0);
   useMoonVisual(now, tz, geo.latitude, geo.longitude);
   const progress = useMemo(() => yearProgress(now, tz), [now, tz]);
@@ -119,11 +137,7 @@ export function App() {
   const toggleHour12 = () => {
     setHour12((v) => {
       const next = !v;
-      try {
-        localStorage.setItem(HOUR12_KEY, next ? "1" : "0");
-      } catch {
-        /* ignore */
-      }
+      persistHour12(next);
       return next;
     });
   };

@@ -3,14 +3,22 @@ export function formatLocalTime(
   timeZone: string,
   hour12: boolean,
 ): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
+  const fmtOpts: Intl.DateTimeFormatOptions = {
     timeZone,
-    hour: hour12 ? "numeric" : "2-digit",
     minute: "2-digit",
     second: "2-digit",
-    hour12,
-    hourCycle: hour12 ? "h12" : "h23",
-  }).formatToParts(now);
+  };
+  if (hour12) {
+    fmtOpts.hour = "numeric";
+    fmtOpts.hour12 = true;
+    fmtOpts.hourCycle = "h12";
+  } else {
+    fmtOpts.hour = "2-digit";
+    fmtOpts.hour12 = false;
+    fmtOpts.hourCycle = "h23";
+  }
+
+  const parts = new Intl.DateTimeFormat("en-GB", fmtOpts).formatToParts(now);
 
   return parts
     .map((p) => {
