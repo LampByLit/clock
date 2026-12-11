@@ -99,24 +99,15 @@ function orbitRadius(majorAxis: number, nu: number): number {
   return (majorAxis * (1 - e * e)) / (1 + e * Math.cos(nu));
 }
 
-function drawMiniOrbit(
+const ORBIT_SEMI_MAJOR = 52;
+const SUN_DOT_R = 5.5;
+const EARTH_DOT_R = 4.5;
+
+function traceOrbitPath(
   ctx: CanvasRenderingContext2D,
-  doy: number,
-  daysInYear: number,
-  cx: number,
-  cy: number,
   semiMajor: number,
+  steps: number,
 ) {
-  const nu = trueAnomalyFromDoy(doy, daysInYear);
-  const er = orbitRadius(semiMajor, nu);
-  const ex = er * Math.cos(nu);
-  const ey = er * Math.sin(nu);
-
-  ctx.save();
-  ctx.translate(cx, cy);
-
-  ctx.beginPath();
-  const steps = 72;
   for (let i = 0; i <= steps; i++) {
     const v = (i / steps) * Math.PI * 2;
     const rr = orbitRadius(semiMajor, v);
@@ -125,25 +116,102 @@ function drawMiniOrbit(
     if (i === 0) ctx.moveTo(px, py);
     else ctx.lineTo(px, py);
   }
-  ctx.strokeStyle = "rgba(200, 255, 66, 0.5)";
-  ctx.lineWidth = 1.8;
+}
+
+function glowBody(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  fill: string,
+  glow: string,
+  blur: number,
+) {
+  ctx.save();
+  ctx.shadowColor = glow;
+  ctx.shadowBlur = blur;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawMiniOrbit(
+  ctx: CanvasRenderingContext2D,
+  doy: number,
+  daysInYear: number,
+  cx: number,
+  cy: number,
+  semiMajor: number,
+) {
+  const e = ORBIT_ECCENTRICITY;
+  const nu = trueAnomalyFromDoy(doy, daysInYear);
+  const er = orbitRadius(semiMajor, nu);
+  const ex = er * Math.cos(nu);
+  const ey = er * Math.sin(nu);
+  const periR = semiMajor * (1 - e);
+  const aphR = semiMajor * (1 + e);
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, semiMajor * 1.08);
+  halo.addColorStop(0, "rgba(120, 160, 220, 0.07)");
+  halo.addColorStop(0.55, "rgba(80, 120, 180, 0.03)");
+  halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(0, 0, semiMajor * 1.08, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.setLineDash([3, 5]);
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(-aphR - 2, 0);
+  ctx.lineTo(periR + 2, 0);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.save();
+  ctx.beginPath();
+  traceOrbitPath(ctx, semiMajor, 128);
+  ctx.strokeStyle = "rgba(90, 150, 220, 0.28)";
+  ctx.lineWidth = 5;
+  ctx.shadowColor = "rgba(100, 170, 255, 0.45)";
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.beginPath();
+  traceOrbitPath(ctx, semiMajor, 128);
+  ctx.strokeStyle = "rgba(200, 225, 255, 0.72)";
+  ctx.lineWidth = 1.1;
   ctx.stroke();
 
-  ctx.beginPath();
-  ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
-  ctx.fillStyle = "#ffe9c4";
-  ctx.fill();
+  ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+  for (const [px, py] of [
+    [periR, 0],
+    [-aphR, 0],
+  ] as const) {
+    ctx.beginPath();
+    ctx.arc(px, py, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
-  ctx.beginPath();
-  ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
-  ctx.fillStyle = "#8ecfff";
-  ctx.fill();
-  ctx.strokeStyle = LIME_DIM;
-  ctx.lineWidth = 1.2;
+  ctx.setLineDash([2, 4]);
+  ctx.strokeStyle = "rgba(200, 255, 66, 0.32)";
+  ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(0, 0);
   ctx.lineTo(ex, ey);
   ctx.stroke();
+  ctx.setLineDash([]);
+
+  glowBody(ctx, 0, 0, SUN_DOT_R, "#ffe9c4", "rgba(255, 220, 140, 0.9)", 14);
+  glowBody(ctx, ex, ey, EARTH_DOT_R, "#8ecfff", "rgba(120, 190, 255, 0.85)", 11);
+
   ctx.restore();
 }
 
@@ -180,7 +248,7 @@ export function drawTodayPanel(
   ctx.save();
   ctx.translate(statsR, 0);
 
-  drawMiniOrbit(ctx, hud.dayOfYear, hud.daysInYear, 36, -132, 32);
+  drawMiniOrbit(ctx, hud.dayOfYear, hud.daysInYear, 44, -152, ORBIT_SEMI_MAJOR);
 
   line(ctx, lx, -36, hud.utcTime, 14, LIME, "500", "left", colW * 2 + 12);
   line(ctx, lx, -14, hud.civilDate, 14, "rgba(255,255,255,0.9)", "400", "left", colW * 2 + 12);
