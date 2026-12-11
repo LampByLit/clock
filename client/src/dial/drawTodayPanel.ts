@@ -99,6 +99,14 @@ function orbitRadius(majorAxis: number, nu: number): number {
   return (majorAxis * (1 - e * e)) / (1 + e * Math.cos(nu));
 }
 
+/** Real e ≈ 0.017 — exaggerate radial swing so perihelion vs aphelion reads at mini scale. */
+const ORBIT_DISTANCE_EXAGGERATION = 5.5;
+
+function displayOrbitRadius(semiMajor: number, nu: number): number {
+  const physical = orbitRadius(semiMajor, nu);
+  return semiMajor + (physical - semiMajor) * ORBIT_DISTANCE_EXAGGERATION;
+}
+
 const ORBIT_SEMI_MAJOR = 52;
 const SUN_DOT_R = 5.5;
 const EARTH_DOT_R = 4.5;
@@ -110,7 +118,7 @@ function traceOrbitPath(
 ) {
   for (let i = 0; i <= steps; i++) {
     const v = (i / steps) * Math.PI * 2;
-    const rr = orbitRadius(semiMajor, v);
+    const rr = displayOrbitRadius(semiMajor, v);
     const px = rr * Math.cos(v);
     const py = rr * Math.sin(v);
     if (i === 0) ctx.moveTo(px, py);
@@ -145,20 +153,19 @@ function drawMiniOrbit(
   cy: number,
   semiMajor: number,
 ) {
-  const e = ORBIT_ECCENTRICITY;
   const nu = trueAnomalyFromDoy(doy, daysInYear);
-  const er = orbitRadius(semiMajor, nu);
+  const er = displayOrbitRadius(semiMajor, nu);
   const ex = er * Math.cos(nu);
   const ey = er * Math.sin(nu);
-  const periR = semiMajor * (1 - e);
-  const aphR = semiMajor * (1 + e);
+  const periR = displayOrbitRadius(semiMajor, 0);
+  const aphR = displayOrbitRadius(semiMajor, Math.PI);
 
   ctx.save();
   ctx.translate(cx, cy);
 
   const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, semiMajor * 1.08);
-  halo.addColorStop(0, "rgba(120, 160, 220, 0.07)");
-  halo.addColorStop(0.55, "rgba(80, 120, 180, 0.03)");
+  halo.addColorStop(0, "rgba(200, 255, 66, 0.06)");
+  halo.addColorStop(0.55, "rgba(200, 255, 66, 0.02)");
   halo.addColorStop(1, "rgba(0, 0, 0, 0)");
   ctx.fillStyle = halo;
   ctx.beginPath();
@@ -177,20 +184,20 @@ function drawMiniOrbit(
   ctx.save();
   ctx.beginPath();
   traceOrbitPath(ctx, semiMajor, 128);
-  ctx.strokeStyle = "rgba(90, 150, 220, 0.28)";
-  ctx.lineWidth = 5;
-  ctx.shadowColor = "rgba(100, 170, 255, 0.45)";
-  ctx.shadowBlur = 8;
+  ctx.strokeStyle = "rgba(200, 255, 66, 0.22)";
+  ctx.lineWidth = 2;
+  ctx.shadowColor = "rgba(200, 255, 66, 0.35)";
+  ctx.shadowBlur = 5;
   ctx.stroke();
   ctx.restore();
 
   ctx.beginPath();
   traceOrbitPath(ctx, semiMajor, 128);
-  ctx.strokeStyle = "rgba(200, 225, 255, 0.72)";
-  ctx.lineWidth = 1.1;
+  ctx.strokeStyle = LIME_DIM;
+  ctx.lineWidth = 0.75;
   ctx.stroke();
 
-  ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+  ctx.fillStyle = LIME_DIM;
   for (const [px, py] of [
     [periR, 0],
     [-aphR, 0],
