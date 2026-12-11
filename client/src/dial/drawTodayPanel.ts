@@ -10,6 +10,39 @@ import {
 const MONO = '"JetBrains Mono", monospace';
 /** Right edge of hero block — wide enough for 12h `88:88:88 pm` at 38px mono */
 const HERO_TIME_SLOT_W = 318;
+const HERO_TZ_SEP = "  ·  ";
+
+/** TZ abbrev stays right-aligned at anchorX; location grows left without shifting TZ. */
+function drawHeroTimezoneRow(
+  ctx: CanvasRenderingContext2D,
+  anchorX: number,
+  y: number,
+  timezoneAbbrev: string,
+  location: string,
+) {
+  const size = 12.5;
+  const font = `400 ${size}px ${MONO}`;
+  ctx.font = font;
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = LIME_DIM;
+  ctx.textAlign = "right";
+
+  ctx.fillText(timezoneAbbrev, anchorX, y);
+  if (!location) return;
+
+  const tzLeft = anchorX - ctx.measureText(timezoneAbbrev).width;
+  ctx.fillText(HERO_TZ_SEP, tzLeft, y);
+  const sepW = ctx.measureText(HERO_TZ_SEP).width;
+  const locRight = tzLeft - sepW;
+
+  const locMax = HERO_TIME_SLOT_W + 200;
+  let loc = location;
+  while (loc.length > 1 && ctx.measureText(loc).width > locMax) {
+    loc = loc.slice(0, -1);
+  }
+  if (loc !== location) loc = `${loc}…`;
+  ctx.fillText(loc, locRight, y);
+}
 
 function line(
   ctx: CanvasRenderingContext2D,
@@ -163,18 +196,7 @@ export function drawTodayPanel(
   ctx.save();
   ctx.translate(timeR, 0);
   line(ctx, 0, -46, hud.localTime, 38, "#f5f7fa", "300", "right", HERO_TIME_SLOT_W, MONO);
-  line(
-    ctx,
-    0,
-    -8,
-    hud.timezoneLine,
-    12.5,
-    LIME_DIM,
-    "400",
-    "right",
-    undefined,
-    MONO,
-  );
+  drawHeroTimezoneRow(ctx, 0, -8, hud.timezoneLine, hud.locationLine);
   ctx.restore();
 
   const moonSpokeR = timeR + (rDateNum - timeR) * 0.42;

@@ -19,15 +19,30 @@ export function formatLocalTime(
   }
 
   const parts = new Intl.DateTimeFormat("en-GB", fmtOpts).formatToParts(now);
+  const hourPart = parts.find((p) => p.type === "hour");
+  const minutePart = parts.find((p) => p.type === "minute");
+  const secondPart = parts.find((p) => p.type === "second");
 
-  return parts
-    .map((p) => {
-      if (p.type !== "second") return p.value;
-      const s = Number(p.value);
-      const even = s - (s % 2);
-      return String(even).padStart(2, "0");
-    })
-    .join("");
+  let hour = hourPart?.value ?? "00";
+  const minute = minutePart?.value ?? "00";
+  let second = secondPart?.value ?? "00";
+
+  const s = Number(second);
+  const even = s - (s % 2);
+  second = String(even).padStart(2, "0");
+
+  if (!hour12 && Number(hour) === 0) {
+    hour = "24";
+  } else if (!hour12) {
+    hour = hour.padStart(2, "0");
+  }
+
+  if (hour12) {
+    const dayPeriod = parts.find((p) => p.type === "dayPeriod")?.value ?? "";
+    return `${hour}:${minute}:${second}${dayPeriod ? ` ${dayPeriod}` : ""}`;
+  }
+
+  return `${hour}:${minute}:${second}`;
 }
 
 export function formatUtc(now: Date): string {

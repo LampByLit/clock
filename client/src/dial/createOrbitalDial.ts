@@ -114,6 +114,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
     utcTime: "",
     civilDate: "",
     timezoneLine: "",
+    locationLine: "",
     yearColLeft: "",
     yearColLeft2: "",
     yearColLeft3: "",

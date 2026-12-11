@@ -11,6 +11,7 @@ export type DialHud = {
   utcTime: string;
   civilDate: string;
   timezoneLine: string;
+  locationLine: string;
   yearColLeft: string;
   yearColLeft2: string;
   yearColLeft3: string;

@@ -28,14 +28,3 @@ function regionDisplayName(code: string): string {
     return code;
   }
 }
-
-export function formatHeroSubline(
-  timeZoneAbbrev: string,
-  city: string | null,
-  region: string | null,
-  country: string | null,
-): string {
-  const loc = formatIpLocation(city, region, country);
-  if (loc) return `${timeZoneAbbrev}  ·  ${loc}`;
-  return timeZoneAbbrev;
-}
