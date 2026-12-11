@@ -1,5 +1,6 @@
 import type { DialHud } from "./drawDial";
 import { LIME, LIME_DIM, LIME_SOFT } from "./colors";
+import { drawZodiacSign } from "../zodiac/images";
 
 function line(
   ctx: CanvasRenderingContext2D,
@@ -25,6 +26,41 @@ function line(
   ctx.textBaseline = "middle";
   ctx.fillStyle = color;
   ctx.fillText(t, x, y);
+}
+
+function drawIsoCarouselLine(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  hud: DialHud,
+  maxWidth: number,
+) {
+  const size = 11;
+  const glyphH = 13;
+  const sep = "  ·  ";
+  ctx.font = `400 ${size}px "Inter", sans-serif`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = LIME;
+
+  let cx = x;
+  ctx.fillText(hud.isoLine, cx, y);
+  cx += ctx.measureText(hud.isoLine).width;
+  cx += drawZodiacSign(ctx, hud.sunSignId, cx, y, glyphH);
+
+  ctx.fillText(hud.isoLineAfterSign, cx, y);
+  cx += ctx.measureText(hud.isoLineAfterSign).width;
+
+  ctx.fillText(sep, cx, y);
+  cx += ctx.measureText(sep).width;
+
+  const limit = x + maxWidth;
+  let carousel = hud.carouselLine;
+  while (carousel.length > 1 && cx + ctx.measureText(`${carousel}…`).width > limit) {
+    carousel = carousel.slice(0, -1);
+  }
+  if (carousel !== hud.carouselLine) carousel = `${carousel}…`;
+  ctx.fillText(carousel, cx, y);
 }
 
 function drawMiniOrbit(
@@ -96,8 +132,7 @@ export function drawTodayPanel(
   line(ctx, lx, 66, hud.yearColLeft3, 11.5, "rgba(255,255,255,0.58)", "400", "left", colW);
   line(ctx, rx, 66, hud.orbitColRight3, 11.5, "rgba(255,255,255,0.58)", "400", "left", colW);
 
-  const tail = `${hud.isoLine}  ·  ${hud.carouselLine}`;
-  line(ctx, lx, 86, tail, 11, LIME, "400", "left", colW * 2 + 40);
+  drawIsoCarouselLine(ctx, lx, 86, hud, colW * 2 + 40);
 
   ctx.restore();
 

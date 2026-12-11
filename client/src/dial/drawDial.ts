@@ -1,3 +1,4 @@
+import type { TropicalSignId } from "../zodiac/types";
 import type { YearDay } from "./yearDays";
 import { LIME, LIME_DIM, LIME_SOFT } from "./colors";
 import { drawTodayDateRing, drawTodayPanel } from "./drawTodayPanel";
@@ -17,6 +18,8 @@ export type DialHud = {
   orbitColRight2: string;
   orbitColRight3: string;
   isoLine: string;
+  sunSignId: TropicalSignId;
+  isoLineAfterSign: string;
   carouselLine: string;
   hintLine: string;
 };

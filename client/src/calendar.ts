@@ -79,23 +79,25 @@ function zoneOffsetMs(at: Date, timeZone: string): number {
   return asUtc - at.getTime();
 }
 
-const TROPICAL_SIGNS = [
-  { sym: "♑", start: [1, 1] },
-  { sym: "♒", start: [1, 20] },
-  { sym: "♓", start: [2, 19] },
-  { sym: "♈", start: [3, 21] },
-  { sym: "♉", start: [4, 20] },
-  { sym: "♊", start: [5, 21] },
-  { sym: "♋", start: [6, 21] },
-  { sym: "♌", start: [7, 23] },
-  { sym: "♍", start: [8, 23] },
-  { sym: "♎", start: [9, 23] },
-  { sym: "♏", start: [10, 23] },
-  { sym: "♐", start: [11, 22] },
-  { sym: "♑", start: [12, 22] },
-] as const;
+import type { TropicalSignId } from "./zodiac/types";
 
-export function tropicalSunSign(now: Date, timeZone: string): string {
+const TROPICAL_SIGNS: { id: TropicalSignId; start: [number, number] }[] = [
+  { id: "capricorn", start: [1, 1] },
+  { id: "aquarius", start: [1, 20] },
+  { id: "pisces", start: [2, 19] },
+  { id: "aries", start: [3, 21] },
+  { id: "taurus", start: [4, 20] },
+  { id: "gemini", start: [5, 21] },
+  { id: "cancer", start: [6, 21] },
+  { id: "leo", start: [7, 23] },
+  { id: "virgo", start: [8, 23] },
+  { id: "libra", start: [9, 23] },
+  { id: "scorpio", start: [10, 23] },
+  { id: "sagittarius", start: [11, 22] },
+  { id: "capricorn", start: [12, 22] },
+];
+
+export function tropicalSunSignId(now: Date, timeZone: string): TropicalSignId {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
     month: "numeric",
@@ -103,12 +105,12 @@ export function tropicalSunSign(now: Date, timeZone: string): string {
   }).formatToParts(now);
   const m = Number(parts.find((p) => p.type === "month")?.value);
   const d = Number(parts.find((p) => p.type === "day")?.value);
-  let sym = "♑";
+  let id: TropicalSignId = "capricorn";
   for (const sign of TROPICAL_SIGNS) {
     const [sm, sd] = sign.start;
-    if (m > sm || (m === sm && d >= sd)) sym = sign.sym;
+    if (m > sm || (m === sm && d >= sd)) id = sign.id;
   }
-  return sym;
+  return id;
 }
 
 /** Lunar New Year start (local date) — table through 2036; extend in build. */

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   chineseZodiacAnimal,
   isGregorianLeapYear,
-  tropicalSunSign,
+  tropicalSunSignId,
   yearInZone,
   yearProgress,
 } from "./calendar";
@@ -84,7 +84,9 @@ export function App() {
       orbitColRight: `${eph.earthSunDistanceAu.toFixed(5)} AU`,
       orbitColRight2: `${(eph.earthSunDistanceAu * KM_PER_AU).toLocaleString("en-US", { maximumFractionDigits: 0 })} km`,
       orbitColRight3: `Moon ${moon.name} ${moon.illumination.toFixed(0)}%`,
-      isoLine: `ISO ${formatIsoDate(now, tz)} · CW${String(week).padStart(2, "0")} · ${tropicalSunSign(now, tz)} ${chineseZodiacAnimal(now, tz)}`,
+      isoLine: `ISO ${formatIsoDate(now, tz)} · CW${String(week).padStart(2, "0")} · `,
+      sunSignId: tropicalSunSignId(now, tz),
+      isoLineAfterSign: ` ${chineseZodiacAnimal(now, tz)}`,
       carouselLine: carouselLines[carouselIndex] ?? "",
       hintLine: `Double-click · ${hour12 ? "24h" : "12h"} clock`,
     }),

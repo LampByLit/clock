@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { onZodiacImagesReady, preloadZodiacImages } from "../zodiac/images";
 import { drawDialTexture, TEX_SIZE, type DialHud } from "./drawDial";
 import { buildYearDays, todayKey, type YearDay } from "./yearDays";
 
@@ -118,6 +119,8 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
     orbitColRight2: "",
     orbitColRight3: "",
     isoLine: "",
+    sunSignId: "capricorn",
+    isoLineAfterSign: "",
     carouselLine: "",
     hintLine: "",
   };
@@ -142,6 +145,9 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   }
 
   rebuildCalendar();
+
+  preloadZodiacImages();
+  const offZodiacReady = onZodiacImagesReady(() => redrawDial());
 
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -479,6 +485,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
       (discMesh.material as THREE.Material).dispose();
       dialTexture.dispose();
       container.removeChild(webglElement);
+      offZodiacReady();
     },
     setNow(d: Date) {
       now = d;
