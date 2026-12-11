@@ -70,41 +70,29 @@ function drawIsoCarouselLine(
   ctx.fillText(carousel, cx, y);
 }
 
-/** Earth orbit e ≈ 0.0167; perihelion ≈ DOY 4 (Jan 4). */
+/** Earth e ≈ 0.0167; heliocentric perihelion direction (ecliptic), ~Jan 4. */
 const ORBIT_ECCENTRICITY = 0.01671;
-const PERIHELION_DOY = 4;
+const PERIHELION_DIRECTION = (104.97 * Math.PI) / 180;
+/** Stretch AU 0.983–1.017 to readable radii on the mini diagram. */
+const DISPLAY_AU_STRETCH = 13;
 
-function trueAnomalyFromDoy(doy: number, daysInYear: number): number {
-  let m =
-    ((doy - PERIHELION_DOY) / daysInYear) * Math.PI * 2;
-  m %= Math.PI * 2;
-  if (m < 0) m += Math.PI * 2;
+function orbitAuFromTrueAnomaly(nu: number): number {
   const e = ORBIT_ECCENTRICITY;
-  let E = m;
-  for (let i = 0; i < 10; i++) {
-    const d = E - e * Math.sin(E) - m;
-    E -= d / (1 - e * Math.cos(E));
-  }
-  return (
-    2 *
-    Math.atan2(
-      Math.sqrt(1 + e) * Math.sin(E / 2),
-      Math.sqrt(1 - e) * Math.cos(E / 2),
-    )
-  );
+  return (1 - e * e) / (1 + e * Math.cos(nu));
 }
 
-function orbitRadius(majorAxis: number, nu: number): number {
-  const e = ORBIT_ECCENTRICITY;
-  return (majorAxis * (1 - e * e)) / (1 + e * Math.cos(nu));
+function auToDisplayRadius(semiMajor: number, distanceAu: number): number {
+  return semiMajor + (distanceAu - 1) * semiMajor * DISPLAY_AU_STRETCH;
 }
 
-/** Real e ≈ 0.017 — exaggerate radial swing so perihelion vs aphelion reads at mini scale. */
-const ORBIT_DISTANCE_EXAGGERATION = 5.5;
-
-function displayOrbitRadius(semiMajor: number, nu: number): number {
-  const physical = orbitRadius(semiMajor, nu);
-  return semiMajor + (physical - semiMajor) * ORBIT_DISTANCE_EXAGGERATION;
+function orbitPoint(
+  semiMajor: number,
+  nu: number,
+): { px: number; py: number; au: number } {
+  const au = orbitAuFromTrueAnomaly(nu);
+  const r = auToDisplayRadius(semiMajor, au);
+  const theta = nu + PERIHELION_DIRECTION;
+  return { px: r * Math.cos(theta), py: r * Math.sin(theta), au };
 }
 
 const ORBIT_SEMI_MAJOR = 52;
@@ -118,9 +106,7 @@ function traceOrbitPath(
 ) {
   for (let i = 0; i <= steps; i++) {
     const v = (i / steps) * Math.PI * 2;
-    const rr = displayOrbitRadius(semiMajor, v);
-    const px = rr * Math.cos(v);
-    const py = rr * Math.sin(v);
+    const { px, py } = orbitPoint(semiMajor, v);
     if (i === 0) ctx.moveTo(px, py);
     else ctx.lineTo(px, py);
   }
@@ -147,18 +133,17 @@ function glowBody(
 
 function drawMiniOrbit(
   ctx: CanvasRenderingContext2D,
-  doy: number,
-  daysInYear: number,
+  orbitAngle: number,
+  distanceAu: number,
   cx: number,
   cy: number,
   semiMajor: number,
 ) {
-  const nu = trueAnomalyFromDoy(doy, daysInYear);
-  const er = displayOrbitRadius(semiMajor, nu);
-  const ex = er * Math.cos(nu);
-  const ey = er * Math.sin(nu);
-  const periR = displayOrbitRadius(semiMajor, 0);
-  const aphR = displayOrbitRadius(semiMajor, Math.PI);
+  const er = auToDisplayRadius(semiMajor, distanceAu);
+  const ex = er * Math.cos(orbitAngle);
+  const ey = er * Math.sin(orbitAngle);
+  const peri = orbitPoint(semiMajor, 0);
+  const aph = orbitPoint(semiMajor, Math.PI);
 
   ctx.save();
   ctx.translate(cx, cy);
@@ -176,8 +161,8 @@ function drawMiniOrbit(
   ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(-aphR - 2, 0);
-  ctx.lineTo(periR + 2, 0);
+  ctx.moveTo(aph.px - 2, aph.py);
+  ctx.lineTo(peri.px + 2, peri.py);
   ctx.stroke();
   ctx.setLineDash([]);
 
@@ -198,10 +183,7 @@ function drawMiniOrbit(
   ctx.stroke();
 
   ctx.fillStyle = LIME_DIM;
-  for (const [px, py] of [
-    [periR, 0],
-    [-aphR, 0],
-  ] as const) {
+  for (const { px, py } of [peri, aph]) {
     ctx.beginPath();
     ctx.arc(px, py, 1.4, 0, Math.PI * 2);
     ctx.fill();
@@ -255,7 +237,14 @@ export function drawTodayPanel(
   ctx.save();
   ctx.translate(statsR, 0);
 
-  drawMiniOrbit(ctx, hud.dayOfYear, hud.daysInYear, 44, -152, ORBIT_SEMI_MAJOR);
+  drawMiniOrbit(
+    ctx,
+    hud.earthOrbitAngle,
+    hud.earthSunDistanceAu,
+    44,
+    -152,
+    ORBIT_SEMI_MAJOR,
+  );
 
   line(ctx, lx, -36, hud.utcTime, 14, LIME, "500", "left", colW * 2 + 12);
   line(ctx, lx, -14, hud.civilDate, 14, "rgba(255,255,255,0.9)", "400", "left", colW * 2 + 12);

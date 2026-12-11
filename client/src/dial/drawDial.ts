@@ -24,6 +24,8 @@ export type DialHud = {
   hintLine: string;
   dayOfYear: number;
   daysInYear: number;
+  earthOrbitAngle: number;
+  earthSunDistanceAu: number;
 };
 
 export type DialDrawState = {
