@@ -108,9 +108,18 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   let hoveredKey: string | null = null;
   let hud: DialHud = {
     localTime: "00:00:00",
-    dateLine: "",
-    detailLine: "",
-    metaLine: "",
+    utcTime: "",
+    civilDate: "",
+    timezoneLine: "",
+    yearColLeft: "",
+    yearColLeft2: "",
+    yearColLeft3: "",
+    orbitColRight: "",
+    orbitColRight2: "",
+    orbitColRight3: "",
+    isoLine: "",
+    carouselLine: "",
+    hintLine: "",
   };
   let lastHudKey = "";
 
@@ -146,10 +155,10 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   scene.background = new THREE.Color(0x050608);
 
   const camera = new THREE.PerspectiveCamera(
-    34,
+    40,
     window.innerWidth / window.innerHeight,
     0.1,
-    120,
+    160,
   );
 
   const dialTexture = new THREE.CanvasTexture(dialCanvas);
@@ -170,7 +179,60 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   discGroup.add(discMesh);
   scene.add(discGroup);
 
-  const STAR_COUNT = 11000;
+  const BG_STARS = 28000;
+  const bgPos = new Float32Array(BG_STARS * 3);
+  const bgCol = new Float32Array(BG_STARS * 3);
+  const bgSize = new Float32Array(BG_STARS);
+  const bgPhase = new Float32Array(BG_STARS);
+
+  for (let i = 0; i < BG_STARS; i++) {
+    const u = Math.random();
+    const v = Math.random();
+    const theta = 2 * Math.PI * u;
+    const phi = Math.acos(2 * v - 1);
+    const radius = 28 + Math.random() * 55;
+    bgPos[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+    bgPos[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+    bgPos[i * 3 + 2] = -12 - Math.random() * 45;
+    const t = Math.random();
+    if (t < 0.75) {
+      bgCol[i * 3] = 0.9;
+      bgCol[i * 3 + 1] = 0.93;
+      bgCol[i * 3 + 2] = 0.98;
+    } else if (t < 0.9) {
+      bgCol[i * 3] = 0.79;
+      bgCol[i * 3 + 1] = 1;
+      bgCol[i * 3 + 2] = 0.35;
+    } else {
+      bgCol[i * 3] = 0.86;
+      bgCol[i * 3 + 1] = 0.95;
+      bgCol[i * 3 + 2] = 0.65;
+    }
+    bgSize[i] = 0.8 + Math.random() * 2.8;
+    bgPhase[i] = Math.random() * Math.PI * 2;
+  }
+
+  const bgGeo = new THREE.BufferGeometry();
+  bgGeo.setAttribute("position", new THREE.BufferAttribute(bgPos, 3));
+  bgGeo.setAttribute("aColor", new THREE.BufferAttribute(bgCol, 3));
+  bgGeo.setAttribute("aSize", new THREE.BufferAttribute(bgSize, 1));
+  bgGeo.setAttribute("aPhase", new THREE.BufferAttribute(bgPhase, 1));
+
+  const bgStarMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uShimmer: { value: 1.15 },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+    },
+    vertexShader: STAR_VERTEX,
+    fragmentShader: STAR_FRAGMENT,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  scene.add(new THREE.Points(bgGeo, bgStarMat));
+
+  const STAR_COUNT = 18500;
   const starPos = new Float32Array(STAR_COUNT * 3);
   const starCol = new Float32Array(STAR_COUNT * 3);
   const starSize = new Float32Array(STAR_COUNT);
@@ -249,18 +311,18 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   });
   postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
 
-  const tiltDeg = 54;
+  const tiltDeg = 68;
 
   function updateCameraFromTilt() {
     const tiltRad = (tiltDeg * Math.PI) / 180;
-    const distance = 9.8;
-    const focusAnchorX = DISC_RADIUS * 0.56;
+    const distance = 8.2;
+    const focusAnchorX = DISC_RADIUS * 0.54;
     camera.position.set(
-      focusAnchorX + Math.sin(tiltRad) * 1.9,
-      -Math.sin(tiltRad) * distance * 0.85,
-      Math.cos(tiltRad) * distance * 0.85 + 1.4,
+      focusAnchorX + Math.sin(tiltRad) * 2.8,
+      -Math.sin(tiltRad) * distance * 1.05,
+      Math.cos(tiltRad) * distance * 0.72 + 0.6,
     );
-    camera.lookAt(focusAnchorX - 0.6, 0.25, 0);
+    camera.lookAt(focusAnchorX - 0.45, -0.15, 0);
   }
   updateCameraFromTilt();
 
@@ -354,6 +416,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
     renderTarget.setSize(Math.floor(w * ratio), Math.floor(h * ratio));
     postMat.uniforms.uResolution.value.set(w, h);
     starMat.uniforms.uPixelRatio.value = ratio;
+    bgStarMat.uniforms.uPixelRatio.value = ratio;
   };
 
   webglElement.addEventListener("pointerdown", onPointerDown);
@@ -392,6 +455,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
 
     discGroup.rotation.z = currentRotation;
 
+    bgStarMat.uniforms.uTime.value = elapsed;
     starMat.uniforms.uTime.value = elapsed;
     postMat.uniforms.uTime.value = elapsed;
 
@@ -441,7 +505,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
       if (changed) redrawDial();
     },
     setHud(next: DialHud) {
-      const key = `${next.localTime}|${next.detailLine}|${next.metaLine}|${next.dateLine}`;
+      const key = JSON.stringify(next);
       if (key === lastHudKey) return;
       lastHudKey = key;
       hud = next;

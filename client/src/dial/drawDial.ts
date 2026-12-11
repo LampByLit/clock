@@ -1,13 +1,24 @@
 import type { YearDay } from "./yearDays";
+import { LIME, LIME_DIM, LIME_SOFT } from "./colors";
+import { drawInnerHud } from "./drawInnerHud";
 
 export const TEX_SIZE = 4096;
 const HALF = TEX_SIZE / 2;
 
 export type DialHud = {
   localTime: string;
-  dateLine: string;
-  detailLine: string;
-  metaLine: string;
+  utcTime: string;
+  civilDate: string;
+  timezoneLine: string;
+  yearColLeft: string;
+  yearColLeft2: string;
+  yearColLeft3: string;
+  orbitColRight: string;
+  orbitColRight2: string;
+  orbitColRight3: string;
+  isoLine: string;
+  carouselLine: string;
+  hintLine: string;
 };
 
 export type DialDrawState = {
@@ -26,11 +37,9 @@ function drawTodayIndicator(
 ) {
   ctx.beginPath();
   ctx.arc(radius + 14, 0, 25, 0, Math.PI * 2);
-  ctx.fillStyle = selected
-    ? "rgba(232, 155, 60, 0.18)"
-    : "rgba(224, 108, 159, 0.16)";
+  ctx.fillStyle = selected ? LIME_SOFT : "rgba(255,255,255,0.08)";
   ctx.fill();
-  ctx.strokeStyle = selected ? "#e89b3c" : "#e06c9f";
+  ctx.strokeStyle = selected ? LIME : "rgba(255,255,255,0.35)";
   ctx.lineWidth = 2.5;
   ctx.stroke();
 }
@@ -39,48 +48,48 @@ function drawEarthOrbitDiagram(
   ctx: CanvasRenderingContext2D,
   earthOrbitAngle: number,
 ) {
-  const orbitR = HALF * 0.17;
+  const orbitR = HALF * 0.115;
 
   ctx.save();
-  ctx.translate(HALF, HALF);
+  ctx.translate(HALF, HALF - HALF * 0.06);
 
   ctx.beginPath();
   ctx.arc(0, 0, orbitR, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(125, 211, 252, 0.28)";
+  ctx.strokeStyle = "rgba(200, 255, 66, 0.35)";
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  const sunGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, 36);
-  sunGlow.addColorStop(0, "rgba(255, 228, 184, 0.95)");
-  sunGlow.addColorStop(0.4, "rgba(255, 180, 90, 0.35)");
+  const sunGlow = ctx.createRadialGradient(0, 0, 2, 0, 0, 32);
+  sunGlow.addColorStop(0, "rgba(255, 240, 200, 0.95)");
+  sunGlow.addColorStop(0.45, "rgba(200, 255, 66, 0.25)");
   sunGlow.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = sunGlow;
   ctx.beginPath();
-  ctx.arc(0, 0, 36, 0, Math.PI * 2);
+  ctx.arc(0, 0, 32, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.beginPath();
-  ctx.arc(0, 0, 10, 0, Math.PI * 2);
-  ctx.fillStyle = "#ffe4b8";
+  ctx.arc(0, 0, 9, 0, Math.PI * 2);
+  ctx.fillStyle = "#fff2d0";
   ctx.fill();
 
   const ex = Math.cos(earthOrbitAngle) * orbitR;
   const ey = Math.sin(earthOrbitAngle) * orbitR;
 
-  const earthGlow = ctx.createRadialGradient(ex, ey, 1, ex, ey, 22);
-  earthGlow.addColorStop(0, "rgba(125, 211, 252, 0.9)");
+  const earthGlow = ctx.createRadialGradient(ex, ey, 1, ex, ey, 20);
+  earthGlow.addColorStop(0, "rgba(200, 255, 66, 0.85)");
   earthGlow.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = earthGlow;
   ctx.beginPath();
-  ctx.arc(ex, ey, 22, 0, Math.PI * 2);
+  ctx.arc(ex, ey, 20, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.beginPath();
-  ctx.arc(ex, ey, 9, 0, Math.PI * 2);
-  ctx.fillStyle = "#5eb3ff";
+  ctx.arc(ex, ey, 8, 0, Math.PI * 2);
+  ctx.fillStyle = "#9fd6ff";
   ctx.fill();
 
-  ctx.strokeStyle = "rgba(232, 155, 60, 0.45)";
+  ctx.strokeStyle = LIME_DIM;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -129,6 +138,8 @@ export function drawDialTexture(
     ctx.restore();
   }
 
+  drawInnerHud(ctx, state.hud, innerStart);
+
   const rMonth = HALF * 0.525;
   const rCW = HALF * 0.558;
   const rDateNum = HALF * 0.592;
@@ -159,10 +170,10 @@ export function drawDialTexture(
       ctx.moveTo(innerStart - 20, 0);
       ctx.lineTo(HALF * 0.96, 0);
       if (isSelected) {
-        ctx.strokeStyle = "rgba(232,155,60,0.38)";
+        ctx.strokeStyle = "rgba(200,255,66,0.42)";
         ctx.lineWidth = 3.5;
       } else if (isToday) {
-        ctx.strokeStyle = "rgba(224,108,159,0.28)";
+        ctx.strokeStyle = "rgba(200,255,66,0.22)";
         ctx.lineWidth = 2.8;
       } else {
         ctx.strokeStyle = "rgba(255,255,255,0.16)";
@@ -204,6 +215,11 @@ export function drawDialTexture(
 
     if (isToday) {
       drawTodayIndicator(ctx, rDateNum, isSelected);
+      ctx.font = '500 12px "JetBrains Mono", monospace';
+      ctx.fillStyle = LIME;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText("TODAY", HALF * 0.655, -18);
     }
 
     ctx.font =
@@ -211,9 +227,9 @@ export function drawDialTexture(
         ? '600 17px "JetBrains Mono", monospace'
         : '400 15.5px "JetBrains Mono", monospace';
     ctx.fillStyle = isSelected
-      ? "#e89b3c"
+      ? LIME
       : isToday
-        ? "#e06c9f"
+        ? "rgba(200,255,66,0.75)"
         : "rgba(255,255,255,0.58)";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -226,29 +242,6 @@ export function drawDialTexture(
         ? "rgba(255,255,255,0.45)"
         : "rgba(255,255,255,0.65)";
     ctx.fillText(dayData.weekday, rDateDay, 0);
-
-    if (isToday) {
-      const labelX = HALF * 0.655;
-      ctx.font = '500 13px "JetBrains Mono", monospace';
-      ctx.fillStyle = "rgba(224,108,159,0.9)";
-      ctx.fillText("TODAY", labelX, -52);
-
-      ctx.font = '300 56px "Inter", sans-serif';
-      ctx.fillStyle = "#f8fafc";
-      ctx.fillText(state.hud.localTime, labelX, -8);
-
-      ctx.font = '400 20px "Inter", sans-serif';
-      ctx.fillStyle = "rgba(255,255,255,0.78)";
-      ctx.fillText(state.hud.dateLine, labelX, 28);
-
-      ctx.font = '400 17px "Inter", sans-serif';
-      ctx.fillStyle = "rgba(232, 155, 60, 0.92)";
-      ctx.fillText(state.hud.detailLine, labelX, 58);
-
-      ctx.font = '400 14px "Inter", sans-serif';
-      ctx.fillStyle = "rgba(255,255,255,0.48)";
-      ctx.fillText(state.hud.metaLine, labelX, 82);
-    }
 
     ctx.restore();
   }

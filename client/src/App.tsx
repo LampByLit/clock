@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   chineseZodiacAnimal,
+  isGregorianLeapYear,
   tropicalSunSign,
+  yearInZone,
   yearProgress,
 } from "./calendar";
+import {
+  daysUntilNextSolsticeEvent,
+  julianDate,
+  modifiedJulianDate,
+  moonPhase,
+} from "./astroExtras";
 import { OrbitalDial } from "./dial/OrbitalDial";
 import type { DialHud } from "./dial/drawDial";
 import {
@@ -27,52 +35,58 @@ function readHour12(): boolean {
   }
 }
 
+const KM_PER_AU = 149_597_870.7;
+
 export function App() {
   const now = useNow();
   const geo = useGeo();
   const eph = useEphemeris();
   const [hour12, setHour12] = useState(readHour12);
-  const [detailIndex, setDetailIndex] = useState(0);
+  const [carouselIndex, setCarouselIndex] = useState(0);
 
   const tz = geo.timezone;
   const progress = useMemo(() => yearProgress(now, tz), [now, tz]);
   const { week } = useMemo(() => isoWeek(now, tz), [now, tz]);
   const hourOfYear = Math.floor(progress.hoursElapsed);
+  const y = yearInZone(now, tz);
+  const moon = useMemo(() => moonPhase(now), [now]);
   const earth = eph.bodies.earth;
   const earthOrbitAngle = earth
     ? Math.atan2(earth.y, earth.x)
     : (progress.dayOfYear / progress.daysInYear) * Math.PI * 2;
 
-  const detailLines = useMemo(
+  const carouselLines = useMemo(
     () => [
-      `${progress.dayOfYear}/${progress.daysInYear} · ${hourOfYear}/${progress.hoursInYear} · ${progress.percent.toFixed(2)}% of year`,
-      `${eph.earthSunDistanceAu.toFixed(5)} au from Sun · ${tropicalSunSign(now, tz)} · ${chineseZodiacAnimal(now, tz)}`,
-      `ISO ${formatIsoDate(now, tz)} · week ${week} · ${eph.source} ephemeris`,
+      `${eph.source} ephemeris · ${geo.country ?? "—"} · leap ${isGregorianLeapYear(y) ? "yes" : "no"}`,
+      `orbital speed ${earth ? Math.hypot(earth.vx, earth.vy, earth.vz).toFixed(6) : "—"} au/s`,
+      `JD ${julianDate(now).toFixed(2)} · MJD ${modifiedJulianDate(now).toFixed(2)}`,
+      daysUntilNextSolsticeEvent(now, tz),
     ],
-    [
-      now,
-      tz,
-      week,
-      progress,
-      hourOfYear,
-      eph.earthSunDistanceAu,
-      eph.source,
-    ],
+    [eph.source, geo.country, y, earth, now, tz],
   );
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      setDetailIndex((i) => (i + 1) % detailLines.length);
-    }, 14_000);
+      setCarouselIndex((i) => (i + 1) % carouselLines.length);
+    }, 12_000);
     return () => clearInterval(id);
-  }, [detailLines.length]);
+  }, [carouselLines.length]);
 
   const hud: DialHud = useMemo(
     () => ({
       localTime: formatLocalTime(now, tz, hour12),
-      dateLine: `${formatWeekdayDate(now, tz)} · ${geo.timeZoneAbbrev}`,
-      detailLine: detailLines[detailIndex] ?? "",
-      metaLine: `UTC ${formatUtc(now)} · ${geo.country ?? "ORBIT"} · double-click for ${hour12 ? "24h" : "12h"}`,
+      utcTime: `UTC ${formatUtc(now)}`,
+      civilDate: formatWeekdayDate(now, tz),
+      timezoneLine: `${geo.timeZoneAbbrev} · ${tz}`,
+      yearColLeft: `DOY ${progress.dayOfYear}/${progress.daysInYear}`,
+      yearColLeft2: `Hour ${hourOfYear}/${progress.hoursInYear}`,
+      yearColLeft3: `Year ${progress.percent.toFixed(2)}%`,
+      orbitColRight: `${eph.earthSunDistanceAu.toFixed(5)} AU`,
+      orbitColRight2: `${(eph.earthSunDistanceAu * KM_PER_AU).toLocaleString("en-US", { maximumFractionDigits: 0 })} km`,
+      orbitColRight3: `Moon ${moon.name} ${moon.illumination.toFixed(0)}%`,
+      isoLine: `ISO ${formatIsoDate(now, tz)} · CW${String(week).padStart(2, "0")} · ${tropicalSunSign(now, tz)} ${chineseZodiacAnimal(now, tz)}`,
+      carouselLine: carouselLines[carouselIndex] ?? "",
+      hintLine: `Double-click · ${hour12 ? "24h" : "12h"} clock`,
     }),
     [
       now,
@@ -80,8 +94,13 @@ export function App() {
       hour12,
       geo.timeZoneAbbrev,
       geo.country,
-      detailLines,
-      detailIndex,
+      progress,
+      hourOfYear,
+      eph.earthSunDistanceAu,
+      moon,
+      week,
+      carouselLines,
+      carouselIndex,
     ],
   );
 

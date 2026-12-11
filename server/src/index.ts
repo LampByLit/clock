@@ -6,6 +6,7 @@ import { find as findTimezone } from "geo-tz";
 import { ephemerisRouter } from "./routes/ephemeris.js";
 import { nasaRouter } from "./routes/nasa.js";
 import { createGeoHandler } from "./geo.js";
+import { warmEphemeris } from "./ephemeris/service.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDist = path.resolve(__dirname, "../../client/dist");
@@ -33,4 +34,5 @@ app.get("*", (_req, res) => {
 
 app.listen(port, () => {
   console.log(`clock listening on ${port}`);
+  warmEphemeris();
 });
