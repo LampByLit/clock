@@ -4,6 +4,8 @@ export type GeoState = {
   timezone: string;
   timeZoneAbbrev: string;
   country: string | null;
+  city: string | null;
+  region: string | null;
   latitude: number | null;
   longitude: number | null;
   loading: boolean;
@@ -34,6 +36,8 @@ export function useGeo(): GeoState {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     timeZoneAbbrev: "···",
     country: null,
+    city: null,
+    region: null,
     latitude: null,
     longitude: null,
     loading: true,
@@ -55,6 +59,8 @@ export function useGeo(): GeoState {
           timezone: string;
           timeZoneAbbrev: string;
           country: string | null;
+          city?: string | null;
+          region?: string | null;
           latitude?: number | null;
           longitude?: number | null;
         }) => {
@@ -63,6 +69,8 @@ export function useGeo(): GeoState {
           timezone: data.timezone,
           timeZoneAbbrev: data.timeZoneAbbrev,
           country: data.country,
+          city: data.city ?? null,
+          region: data.region ?? null,
           latitude: data.latitude ?? null,
           longitude: data.longitude ?? null,
           loading: false,

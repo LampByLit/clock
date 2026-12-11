@@ -6,6 +6,8 @@ export type GeoPayload = {
   timezone: string;
   timeZoneAbbrev: string;
   country: string | null;
+  city: string | null;
+  region: string | null;
   latitude: number | null;
   longitude: number | null;
   source: "geoip" | "fallback";
@@ -50,6 +52,8 @@ export function createGeoHandler(
         timezone: override,
         timeZoneAbbrev: abbrevForZone(override, now),
         country: null,
+        city: null,
+        region: null,
         latitude: null,
         longitude: null,
         source: "fallback",
@@ -66,12 +70,16 @@ export function createGeoHandler(
     let latitude: number | null = null;
     let longitude: number | null = null;
     let country: string | null = null;
+    let city: string | null = null;
+    let region: string | null = null;
     let source: GeoPayload["source"] = "fallback";
 
     if (lookup?.ll) {
       latitude = lookup.ll[0];
       longitude = lookup.ll[1];
       country = lookup.country ?? null;
+      city = lookup.city?.trim() ? lookup.city : null;
+      region = lookup.region?.trim() ? lookup.region : null;
       const zones = findTimezone(latitude, longitude);
       if (zones[0]) {
         timezone = zones[0];
@@ -84,6 +92,8 @@ export function createGeoHandler(
       timezone,
       timeZoneAbbrev: abbrevForZone(timezone, now),
       country,
+      city,
+      region,
       latitude,
       longitude,
       source,

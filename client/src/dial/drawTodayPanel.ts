@@ -163,7 +163,18 @@ export function drawTodayPanel(
   ctx.save();
   ctx.translate(timeR, 0);
   line(ctx, 0, -46, hud.localTime, 38, "#f5f7fa", "300", "right", HERO_TIME_SLOT_W, MONO);
-  line(ctx, 0, -8, hud.timezoneLine, 12.5, LIME_DIM, "400", "right", HERO_TIME_SLOT_W, MONO);
+  line(
+    ctx,
+    0,
+    -8,
+    hud.timezoneLine,
+    12.5,
+    LIME_DIM,
+    "400",
+    "right",
+    undefined,
+    MONO,
+  );
   ctx.restore();
 
   const moonSpokeR = timeR + (rDateNum - timeR) * 0.42;

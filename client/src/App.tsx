@@ -16,6 +16,7 @@ import {
   formatWeekdayDate,
   isoWeek,
 } from "./format";
+import { formatHeroSubline } from "./formatGeo";
 import { useGeo } from "./hooks/useGeo";
 import { useNow } from "./hooks/useNow";
 import { useEphemeris } from "./hooks/useEphemeris";
@@ -105,7 +106,12 @@ export function App() {
       localTime: formatLocalTime(now, tz, hour12),
       utcTime: `UTC ${formatUtc(now)}`,
       civilDate: formatWeekdayDate(now, tz),
-      timezoneLine: `${geo.timeZoneAbbrev}`,
+      timezoneLine: formatHeroSubline(
+        geo.timeZoneAbbrev,
+        geo.city,
+        geo.region,
+        geo.country,
+      ),
       yearColLeft: `DOY ${progress.dayOfYear}/${progress.daysInYear}`,
       yearColLeft2: `Hour ${hourOfYear}/${progress.hoursInYear}`,
       yearColLeft3: `Year ${progress.percent.toFixed(2)}%`,
@@ -123,6 +129,8 @@ export function App() {
       tz,
       hour12,
       geo.timeZoneAbbrev,
+      geo.city,
+      geo.region,
       geo.country,
       progress,
       hourOfYear,
