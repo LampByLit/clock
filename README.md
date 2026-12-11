@@ -24,7 +24,7 @@ Open http://localhost:5173 (Vite proxies `/api` to port 3000).
 2. Variables:
    - `NASA_API_KEY` — from [api.nasa.gov](https://api.nasa.gov) (server only)
    - Railway sets `PORT` automatically
-3. Build: `npm ci && npm run build` · Start: `npm start`
+3. Build: `npm run build` (install is `npm ci` via Nixpacks) · Start: `npm start`
 4. Optional: custom domain in Railway networking
 
 GeoIP uses bundled `geoip-lite` + `geo-tz` on the client IP (`X-Forwarded-For` on Railway). Local dev falls back to browser/UTC.
