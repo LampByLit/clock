@@ -3,12 +3,20 @@ import type { YearDay } from "./yearDays";
 export const TEX_SIZE = 4096;
 const HALF = TEX_SIZE / 2;
 
+export type DialHud = {
+  localTime: string;
+  dateLine: string;
+  detailLine: string;
+  metaLine: string;
+};
+
 export type DialDrawState = {
   days: YearDay[];
   todayKey: string;
   hoveredKey: string | null;
   earthOrbitAngle: number;
   earthDistanceAu: number;
+  hud: DialHud;
 };
 
 function drawTodayIndicator(
@@ -220,9 +228,26 @@ export function drawDialTexture(
     ctx.fillText(dayData.weekday, rDateDay, 0);
 
     if (isToday) {
+      const labelX = HALF * 0.655;
       ctx.font = '500 13px "JetBrains Mono", monospace';
       ctx.fillStyle = "rgba(224,108,159,0.9)";
-      ctx.fillText("TODAY", HALF * 0.655, 0);
+      ctx.fillText("TODAY", labelX, -52);
+
+      ctx.font = '300 56px "Inter", sans-serif';
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillText(state.hud.localTime, labelX, -8);
+
+      ctx.font = '400 20px "Inter", sans-serif';
+      ctx.fillStyle = "rgba(255,255,255,0.78)";
+      ctx.fillText(state.hud.dateLine, labelX, 28);
+
+      ctx.font = '400 17px "Inter", sans-serif';
+      ctx.fillStyle = "rgba(232, 155, 60, 0.92)";
+      ctx.fillText(state.hud.detailLine, labelX, 58);
+
+      ctx.font = '400 14px "Inter", sans-serif';
+      ctx.fillStyle = "rgba(255,255,255,0.48)";
+      ctx.fillText(state.hud.metaLine, labelX, 82);
     }
 
     ctx.restore();

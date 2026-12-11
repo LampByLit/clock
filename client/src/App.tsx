@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   chineseZodiacAnimal,
   tropicalSunSign,
   yearProgress,
 } from "./calendar";
-import { MinimalReadouts } from "./components/MinimalReadouts";
 import { OrbitalDial } from "./dial/OrbitalDial";
+import type { DialHud } from "./dial/drawDial";
 import {
   formatIsoDate,
   formatLocalTime,
@@ -32,6 +32,7 @@ export function App() {
   const geo = useGeo();
   const eph = useEphemeris();
   const [hour12, setHour12] = useState(readHour12);
+  const [detailIndex, setDetailIndex] = useState(0);
 
   const tz = geo.timezone;
   const progress = useMemo(() => yearProgress(now, tz), [now, tz]);
@@ -41,6 +42,48 @@ export function App() {
   const earthOrbitAngle = earth
     ? Math.atan2(earth.y, earth.x)
     : (progress.dayOfYear / progress.daysInYear) * Math.PI * 2;
+
+  const detailLines = useMemo(
+    () => [
+      `${progress.dayOfYear}/${progress.daysInYear} · ${hourOfYear}/${progress.hoursInYear} · ${progress.percent.toFixed(2)}% of year`,
+      `${eph.earthSunDistanceAu.toFixed(5)} au from Sun · ${tropicalSunSign(now, tz)} · ${chineseZodiacAnimal(now, tz)}`,
+      `ISO ${formatIsoDate(now, tz)} · week ${week} · ${eph.source} ephemeris`,
+    ],
+    [
+      now,
+      tz,
+      week,
+      progress,
+      hourOfYear,
+      eph.earthSunDistanceAu,
+      eph.source,
+    ],
+  );
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setDetailIndex((i) => (i + 1) % detailLines.length);
+    }, 14_000);
+    return () => clearInterval(id);
+  }, [detailLines.length]);
+
+  const hud: DialHud = useMemo(
+    () => ({
+      localTime: formatLocalTime(now, tz, hour12),
+      dateLine: `${formatWeekdayDate(now, tz)} · ${geo.timeZoneAbbrev}`,
+      detailLine: detailLines[detailIndex] ?? "",
+      metaLine: `UTC ${formatUtc(now)} · ${geo.country ?? "ORBIT"} · double-click for ${hour12 ? "24h" : "12h"}`,
+    }),
+    [
+      now,
+      tz,
+      hour12,
+      geo.timeZoneAbbrev,
+      geo.country,
+      detailLines,
+      detailIndex,
+    ],
+  );
 
   const toggleHour12 = () => {
     setHour12((v) => {
@@ -54,26 +97,6 @@ export function App() {
     });
   };
 
-  const tertiary = useMemo(
-    () => [
-      `${progress.dayOfYear}/${progress.daysInYear} · ${hourOfYear}/${progress.hoursInYear} · ${progress.percent.toFixed(2)}%`,
-      `${eph.earthSunDistanceAu.toFixed(5)} au · ${tropicalSunSign(now, tz)} ${chineseZodiacAnimal(now, tz)}`,
-      `ISO ${formatIsoDate(now, tz)} · week ${week} · ${eph.source} ephemeris`,
-      `${geo.timeZoneAbbrev} · ${geo.country ?? "—"}`,
-    ],
-    [
-      now,
-      tz,
-      week,
-      progress,
-      hourOfYear,
-      eph.earthSunDistanceAu,
-      eph.source,
-      geo.timeZoneAbbrev,
-      geo.country,
-    ],
-  );
-
   return (
     <div className="app">
       <OrbitalDial
@@ -81,18 +104,8 @@ export function App() {
         timeZone={tz}
         earthOrbitAngle={earthOrbitAngle}
         earthDistanceAu={eph.earthSunDistanceAu}
-      />
-      <MinimalReadouts
-        primary={formatLocalTime(now, tz, hour12)}
-        secondary={`${formatWeekdayDate(now, tz)} · UTC ${formatUtc(now)} · ${geo.timeZoneAbbrev}`}
-        tertiary={tertiary}
-      />
-      <button
-        type="button"
-        className="hit-hour"
-        onClick={toggleHour12}
-        aria-label="Toggle 12 or 24 hour"
-        title="Toggle 12/24 hour"
+        hud={hud}
+        onToggleHour12={toggleHour12}
       />
     </div>
   );

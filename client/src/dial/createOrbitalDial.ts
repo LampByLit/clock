@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { drawDialTexture, TEX_SIZE } from "./drawDial";
+import { drawDialTexture, TEX_SIZE, type DialHud } from "./drawDial";
 import { buildYearDays, todayKey, type YearDay } from "./yearDays";
 
 const DISC_RADIUS = 16;
@@ -79,11 +79,15 @@ const POST_FRAGMENT = `
   }
 `;
 
+const RECENTER_LERP = 0.026;
+const TRACK_LERP = 0.09;
+
 export type OrbitalDialHandle = {
   dispose: () => void;
   setNow: (d: Date) => void;
   setTimeZone: (tz: string) => void;
   setEarthOrbit: (angleRad: number, distanceAu: number) => void;
+  setHud: (hud: DialHud) => void;
 };
 
 export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
@@ -102,6 +106,13 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   if (!ctx) throw new Error("2d context unavailable");
 
   let hoveredKey: string | null = null;
+  let hud: DialHud = {
+    localTime: "00:00:00",
+    dateLine: "",
+    detailLine: "",
+    metaLine: "",
+  };
+  let lastHudKey = "";
 
   function rebuildCalendar() {
     const built = buildYearDays(now, timeZone);
@@ -116,6 +127,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
       hoveredKey,
       earthOrbitAngle,
       earthDistanceAu,
+      hud,
     });
     dialTexture.needsUpdate = true;
   }
@@ -255,7 +267,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   let currentRotation = 0;
   let targetRotation = 0;
 
-  function focusToday(smooth: boolean) {
+  function focusToday(immediate = false) {
     const key = todayKey(now, timeZone);
     const index = dayIndexByKey.get(key);
     if (index === undefined) return;
@@ -264,7 +276,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
     targetRotation = currentRotation + diff;
-    if (!smooth) currentRotation = targetRotation;
+    if (immediate) currentRotation = targetRotation;
   }
 
   focusToday(true);
@@ -272,6 +284,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let isDragging = false;
+  let isRecentering = false;
   let lastPointerY = 0;
   const webglElement = renderer.domElement;
 
@@ -293,6 +306,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
 
   const onPointerDown = (e: PointerEvent) => {
     isDragging = true;
+    isRecentering = false;
     lastPointerY = e.clientY;
     webglElement.setPointerCapture?.(e.pointerId);
   };
@@ -314,17 +328,19 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
 
   const onPointerUp = (e: PointerEvent) => {
     isDragging = false;
+    isRecentering = true;
     try {
       webglElement.releasePointerCapture?.(e.pointerId);
     } catch {
       /* ok */
     }
-    focusToday(false);
+    focusToday();
   };
 
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
     targetRotation -= e.deltaY * 0.00085;
+    isRecentering = true;
   };
 
   const onResize = () => {
@@ -356,10 +372,14 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
     const elapsed = clock.getElapsedTime();
 
     if (!isDragging) {
-      focusToday(false);
-      currentRotation += (targetRotation - currentRotation) * 0.085;
+      focusToday();
+      const delta = Math.abs(targetRotation - currentRotation);
+      const lerp =
+        isRecentering && delta > 0.004 ? RECENTER_LERP : TRACK_LERP;
+      currentRotation += (targetRotation - currentRotation) * lerp;
+      if (isRecentering && delta < 0.004) isRecentering = false;
     } else {
-      currentRotation += (targetRotation - currentRotation) * 0.085;
+      currentRotation += (targetRotation - currentRotation) * TRACK_LERP;
     }
 
     const y = buildYearDays(now, timeZone).year;
@@ -410,6 +430,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
       rebuildCalendar();
       redrawDial();
       focusToday(true);
+      isRecentering = false;
     },
     setEarthOrbit(angleRad: number, distanceAu: number) {
       const changed =
@@ -418,6 +439,13 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
       earthOrbitAngle = angleRad;
       earthDistanceAu = distanceAu;
       if (changed) redrawDial();
+    },
+    setHud(next: DialHud) {
+      const key = `${next.localTime}|${next.detailLine}|${next.metaLine}|${next.dateLine}`;
+      if (key === lastHudKey) return;
+      lastHudKey = key;
+      hud = next;
+      redrawDial();
     },
   };
 }

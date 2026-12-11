@@ -1,7 +1,5 @@
 :root {
   --bg: #050608;
-  --text: rgba(236, 239, 244, 0.92);
-  --muted: rgba(255, 255, 255, 0.42);
 }
 
 html,
@@ -12,8 +10,6 @@ body,
   margin: 0;
   overflow: hidden;
   background: var(--bg);
-  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-  -webkit-font-smoothing: antialiased;
 }
 
 .app {
@@ -37,69 +33,4 @@ body,
 
 .dial-host canvas:active {
   cursor: grabbing;
-}
-
-.readouts {
-  position: fixed;
-  z-index: 12;
-  pointer-events: none;
-  inset: 0;
-  font-family: "Inter", sans-serif;
-  font-weight: 300;
-  color: var(--text);
-}
-
-.readout-primary {
-  position: absolute;
-  top: clamp(16px, 4vh, 40px);
-  left: clamp(16px, 4vw, 48px);
-  margin: 0;
-  font-size: clamp(2rem, 5vw, 3.25rem);
-  font-weight: 300;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  text-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
-}
-
-.readout-secondary {
-  position: absolute;
-  top: calc(clamp(16px, 4vh, 40px) + clamp(2.6rem, 6vw, 4rem));
-  left: clamp(16px, 4vw, 48px);
-  margin: 0;
-  font-size: clamp(0.75rem, 1.35vw, 0.95rem);
-  color: var(--muted);
-  letter-spacing: 0.01em;
-  max-width: min(32rem, 70vw);
-  line-height: 1.5;
-}
-
-.readout-tertiary {
-  position: absolute;
-  right: clamp(16px, 4vw, 48px);
-  bottom: clamp(16px, 4vh, 36px);
-  margin: 0;
-  max-width: min(28rem, 72vw);
-  text-align: right;
-  font-size: clamp(0.7rem, 1.2vw, 0.88rem);
-  color: rgba(255, 255, 255, 0.52);
-  letter-spacing: 0.02em;
-  line-height: 1.45;
-  opacity: 1;
-  transition: opacity 2.5s ease;
-}
-
-.readout-tertiary[data-visible="false"] {
-  opacity: 0;
-}
-
-.hit-hour {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: min(42vw, 360px);
-  height: min(32vh, 220px);
-  z-index: 11;
-  border: none;
-  background: transparent;
-  cursor: pointer;
 }
