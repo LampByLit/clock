@@ -55,7 +55,7 @@ const POST_FRAGMENT = `
   void main() {
     float tiltedY = vUv.y + (vUv.x - 0.5) * 0.10;
     float dist = abs(tiltedY - uFocusY);
-    float coc = smoothstep(0.08, 0.46, dist) * uBlurAmount * 0.013;
+    float coc = smoothstep(0.12, 0.52, dist) * uBlurAmount * 0.011;
     vec2 aspect = vec2(uResolution.y / uResolution.x, 1.0);
     vec4 col = vec4(0.0);
     if (coc < 0.0005) {
