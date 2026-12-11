@@ -303,7 +303,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
         value: new THREE.Vector2(window.innerWidth, window.innerHeight),
       },
       uFocusY: { value: 0.5 },
-      uBlurAmount: { value: 1.15 },
+      uBlurAmount: { value: 0.88 },
       uTime: { value: 0 },
     },
     vertexShader: POST_VERTEX,

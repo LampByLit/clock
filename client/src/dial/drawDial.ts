@@ -160,7 +160,6 @@ export function drawDialTexture(
         state.hud,
         innerStart,
         rDateNum,
-        rMonth,
         state.earthOrbitAngle,
       );
       drawTodayIndicator(ctx, rDateNum, isSelected);
