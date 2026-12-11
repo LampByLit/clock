@@ -121,7 +121,6 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   }
 
   rebuildCalendar();
-  redrawDial();
 
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -148,6 +147,8 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   );
   dialTexture.minFilter = THREE.LinearMipmapLinearFilter;
   dialTexture.magFilter = THREE.LinearFilter;
+
+  redrawDial();
 
   const discGroup = new THREE.Group();
   const discMesh = new THREE.Mesh(
