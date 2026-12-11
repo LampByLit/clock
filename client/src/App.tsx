@@ -39,13 +39,12 @@ function readHour12(): boolean {
 const KM_PER_AU = 149_597_870.7;
 
 export function App() {
-  const now = useNow();
   const geo = useGeo();
+  const tz = geo.timezone;
+  const now = useNow(tz);
   const eph = useEphemeris();
   const [hour12, setHour12] = useState(readHour12);
   const [carouselIndex, setCarouselIndex] = useState(0);
-
-  const tz = geo.timezone;
   useMoonVisual(now, tz, geo.latitude, geo.longitude);
   const progress = useMemo(() => yearProgress(now, tz), [now, tz]);
   const { week } = useMemo(() => isoWeek(now, tz), [now, tz]);

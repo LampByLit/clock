@@ -3,14 +3,23 @@ export function formatLocalTime(
   timeZone: string,
   hour12: boolean,
 ): string {
-  return new Intl.DateTimeFormat("en-GB", {
+  const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone,
     hour: hour12 ? "numeric" : "2-digit",
     minute: "2-digit",
     second: "2-digit",
     hour12,
     hourCycle: hour12 ? "h12" : "h23",
-  }).format(now);
+  }).formatToParts(now);
+
+  return parts
+    .map((p) => {
+      if (p.type !== "second") return p.value;
+      const s = Number(p.value);
+      const even = s - (s % 2);
+      return String(even).padStart(2, "0");
+    })
+    .join("");
 }
 
 export function formatUtc(now: Date): string {
