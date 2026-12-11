@@ -53,3 +53,21 @@ export function drawZodiacSign(
   ctx.drawImage(img, x, top, w, height);
   return w + gap;
 }
+
+/** Large centered watermark behind the today HUD. */
+export function drawZodiacWatermark(
+  ctx: CanvasRenderingContext2D,
+  id: TropicalSignId,
+  cx: number,
+  cy: number,
+  height: number,
+  alpha = 0.065,
+): void {
+  const img = cache.get(id);
+  if (!img?.complete || img.naturalWidth === 0) return;
+  const w = (img.naturalWidth / img.naturalHeight) * height;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(img, cx - w / 2, cy - height / 2, w, height);
+  ctx.restore();
+}

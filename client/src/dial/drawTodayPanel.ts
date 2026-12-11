@@ -1,6 +1,6 @@
 import type { DialHud } from "./drawDial";
 import { LIME, LIME_DIM, LIME_SOFT } from "./colors";
-import { drawZodiacSign } from "../zodiac/images";
+import { drawZodiacSign, drawZodiacWatermark } from "../zodiac/images";
 
 const MONO = '"JetBrains Mono", monospace';
 /** Right edge of hero block — wide enough for 12h `88:88:88 pm` at 38px mono */
@@ -121,6 +121,13 @@ export function drawTodayPanel(
   const colW = 165;
   const lx = 0;
   const rx = colW + 16;
+
+  const hudTop = -72;
+  const hudBottom = 100;
+  const hudCenterX = (statsR + timeR) / 2;
+  const hudCenterY = (hudTop + hudBottom) / 2;
+  const watermarkH = Math.min(timeR - statsR + HERO_TIME_SLOT_W * 0.35, hudBottom - hudTop) * 0.92;
+  drawZodiacWatermark(ctx, hud.sunSignId, hudCenterX, hudCenterY, watermarkH);
 
   /* Stats + orbit: inner (sharp along focal axis) */
   ctx.save();
