@@ -148,6 +148,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
       earthDistanceAu,
       hud,
       eventsByDate,
+      rimPhaseMs: now.getTime(),
     });
     dialTexture.needsUpdate = true;
   }

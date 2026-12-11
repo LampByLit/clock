@@ -1,6 +1,7 @@
 import { getAstroEvents } from "./astro.js";
 import { getHolidays } from "./holidays.js";
 import { localDateKeyFromIso, yearInZone } from "./localDate.js";
+import { cleanNewsHeadline } from "./cleanTitle.js";
 import { getWorldHeadlines } from "./news.js";
 import type { DialEvent, DialEventsPayload } from "./types.js";
 
@@ -47,10 +48,13 @@ export async function getDialEvents(
   const news = await getWorldHeadlines();
   for (const n of news.items) {
     const key = localDateKeyFromIso(n.publishedAt, timeZone);
-    pushEvent(byDate, key, { title: n.title, kind: "news" });
+    pushEvent(byDate, key, {
+      title: cleanNewsHeadline(n.title),
+      kind: "news",
+    });
   }
 
-  const MAX_NEWS_PER_DAY = 3;
+  const MAX_NEWS_PER_DAY = 24;
   for (const key of Object.keys(byDate)) {
     const sorted = sortDay(byDate[key]!);
     const keep: DialEvent[] = [];

@@ -36,6 +36,7 @@ export type DialDrawState = {
   earthDistanceAu: number;
   hud: DialHud;
   eventsByDate: ReadonlyMap<string, readonly DialEvent[]>;
+  rimPhaseMs: number;
 };
 
 export function drawDialTexture(
@@ -79,8 +80,11 @@ export function drawDialTexture(
   const rCW = HALF * 0.558;
   const rDateNum = HALF * 0.592;
   const rDateDay = HALF * 0.616;
-  const rRimInner = HALF * 0.642;
-  const rRimOuter = HALF * 0.86;
+  const rimRadii = {
+    astroRadius: HALF * 0.752,
+    newsInner: HALF * 0.848,
+    newsOuter: HALF * 0.94,
+  };
 
   ctx.beginPath();
   ctx.arc(HALF, HALF, HALF * 0.58, 0, Math.PI * 2);
@@ -189,10 +193,11 @@ export function drawDialTexture(
     if (rimEvents?.length) {
       drawRimEvents(
         ctx,
-        [...rimEvents],
-        rRimInner,
-        rRimOuter,
+        rimEvents,
+        rimRadii,
         dayData.angle,
+        state.daysInYear,
+        state.rimPhaseMs,
       );
     }
 
