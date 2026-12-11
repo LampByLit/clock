@@ -62,7 +62,7 @@ function drawMiniOrbit(
 
 /**
  * All HUD sits near y≈0 on today's spoke so it stays on the sharp focal band.
- * Layout: [ inner stats block ] — [ hero time ] — [ 11 Fri | outer TODAY ring ]
+ * Layout: [ inner stats block ] — [ hero time ] — [ TODAY + ring around 11 Fri ]
  */
 export function drawTodayPanel(
   ctx: CanvasRenderingContext2D,
@@ -109,10 +109,33 @@ export function drawTodayPanel(
   ctx.restore();
 }
 
-export function drawTodayRimLabel(ctx: CanvasRenderingContext2D, markerR: number) {
+/** Ring around today's date num + weekday; "TODAY" sits just inward (left) of the ring. */
+export function drawTodayDateRing(
+  ctx: CanvasRenderingContext2D,
+  rDateNum: number,
+  rDateDay: number,
+  selected: boolean,
+) {
+  const padInner = 10;
+  const padOuter = 10;
+  const dayNumW = 24;
+  const weekdayW = 44;
+  const left = rDateNum - padInner;
+  const right = rDateDay + weekdayW + padOuter;
+  const cx = (left + right) / 2;
+  const ringR = (right - left) / 2;
+
+  ctx.beginPath();
+  ctx.arc(cx, 0, ringR, 0, Math.PI * 2);
+  ctx.fillStyle = selected ? LIME_SOFT : "rgba(255,255,255,0.08)";
+  ctx.fill();
+  ctx.strokeStyle = selected ? LIME : "rgba(255,255,255,0.35)";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
   ctx.font = '500 11px "JetBrains Mono", monospace';
-  ctx.textAlign = "center";
-  ctx.textBaseline = "bottom";
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
   ctx.fillStyle = LIME;
-  ctx.fillText("TODAY", markerR, -30);
+  ctx.fillText("TODAY", cx - ringR - 8, 0);
 }

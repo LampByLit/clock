@@ -1,6 +1,6 @@
 import type { YearDay } from "./yearDays";
 import { LIME, LIME_DIM, LIME_SOFT } from "./colors";
-import { drawTodayPanel, drawTodayRimLabel } from "./drawTodayPanel";
+import { drawTodayDateRing, drawTodayPanel } from "./drawTodayPanel";
 
 export const TEX_SIZE = 4096;
 const HALF = TEX_SIZE / 2;
@@ -29,20 +29,6 @@ export type DialDrawState = {
   earthDistanceAu: number;
   hud: DialHud;
 };
-
-function drawTodayIndicator(
-  ctx: CanvasRenderingContext2D,
-  centerR: number,
-  selected: boolean,
-) {
-  ctx.beginPath();
-  ctx.arc(centerR, 0, 25, 0, Math.PI * 2);
-  ctx.fillStyle = selected ? LIME_SOFT : "rgba(255,255,255,0.08)";
-  ctx.fill();
-  ctx.strokeStyle = selected ? LIME : "rgba(255,255,255,0.35)";
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
-}
 
 export function drawDialTexture(
   ctx: CanvasRenderingContext2D,
@@ -85,8 +71,6 @@ export function drawDialTexture(
   const rCW = HALF * 0.558;
   const rDateNum = HALF * 0.592;
   const rDateDay = HALF * 0.616;
-  /** Green TODAY ring: on spoke, outside weekday column */
-  const rTodayMarker = rDateDay + 64;
 
   ctx.beginPath();
   ctx.arc(HALF, HALF, HALF * 0.58, 0, Math.PI * 2);
@@ -164,8 +148,7 @@ export function drawDialTexture(
         rDateNum,
         state.earthOrbitAngle,
       );
-      drawTodayIndicator(ctx, rTodayMarker, isSelected);
-      drawTodayRimLabel(ctx, rTodayMarker);
+      drawTodayDateRing(ctx, rDateNum, rDateDay, isSelected);
     }
 
     if (!isToday) {
