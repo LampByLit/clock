@@ -4,7 +4,6 @@ import { LIME } from "./colors";
 import { drawRimEvents } from "./drawRimEvents";
 import { drawTodayDateRing, drawTodayPanel } from "./drawTodayPanel";
 import type { DialEvent } from "./types";
-// leadingNews typed via DialEvent[]
 
 export const TEX_SIZE = 4096;
 const HALF = TEX_SIZE / 2;
@@ -203,6 +202,7 @@ export function drawDialTexture(
         dayData.key,
         state.todayKey,
         state.leadingNews,
+        dayData.index,
       );
     }
 
