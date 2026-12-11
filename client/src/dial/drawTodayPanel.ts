@@ -137,7 +137,7 @@ export function drawTodayPanel(
   ctx.save();
   ctx.translate(statsR, 0);
 
-  drawMiniOrbit(ctx, earthOrbitAngle, 36, -58, 32);
+  drawMiniOrbit(ctx, earthOrbitAngle, 36, -100, 32);
 
   line(ctx, lx, -36, hud.utcTime, 14, LIME, "500", "left", colW * 2 + 12);
   line(ctx, lx, -14, hud.civilDate, 14, "rgba(255,255,255,0.9)", "400", "left", colW * 2 + 12);
