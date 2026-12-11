@@ -17,7 +17,7 @@ app.set("trust proxy", true);
 app.use(express.json());
 
 app.get("/api/health", (_req, res) => {
-  res.json({ ok: true });
+  res.json({ ok: true, app: "orbital-clock", hud: "chrono" });
 });
 
 app.get("/api/geo", createGeoHandler(geoip, findTimezone));
