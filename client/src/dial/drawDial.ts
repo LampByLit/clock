@@ -22,10 +22,6 @@ export type DialHud = {
   isoLineAfterSign: string;
   carouselLine: string;
   hintLine: string;
-  dayOfYear: number;
-  daysInYear: number;
-  earthOrbitAngle: number;
-  earthSunDistanceAu: number;
 };
 
 export type DialDrawState = {

@@ -90,10 +90,6 @@ export function App() {
       isoLineAfterSign: ` ${chineseZodiacAnimal(now, tz)}`,
       carouselLine: carouselLines[carouselIndex] ?? "",
       hintLine: `Double-click · ${hour12 ? "24h" : "12h"} clock`,
-      dayOfYear: progress.dayOfYear,
-      daysInYear: progress.daysInYear,
-      earthOrbitAngle,
-      earthSunDistanceAu: eph.earthSunDistanceAu,
     }),
     [
       now,
@@ -104,7 +100,6 @@ export function App() {
       progress,
       hourOfYear,
       eph.earthSunDistanceAu,
-      earthOrbitAngle,
       moon,
       week,
       carouselLines,
