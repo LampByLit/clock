@@ -163,7 +163,7 @@ function drawNewsBand(
 
   const radialWidth = Math.max(100, rimOuter - rimInner);
   const flip = spokeFlip(spokeAngle);
-  const family = '"Inter", sans-serif";
+  const family = '"Inter", sans-serif';
 
   const blocks: string[][] = titles.map((t) =>
     wrapTitleLines(ctx, t, radialWidth, NEWS_SIZE),
