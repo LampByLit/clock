@@ -5,7 +5,7 @@ import { dialEventsCacheDir } from "./cache.js";
 
 export type AstroRow = { at: string; title: string };
 
-const ASTRO_CACHE_VERSION = 3;
+const ASTRO_CACHE_VERSION = 4;
 
 const MOON_PHASE_TITLE: Partial<Record<number, string>> = {
   0: "New Moon",
@@ -20,10 +20,10 @@ function buildAstroRows(year: number): AstroRow[] {
   const rows: AstroRow[] = [];
   const seasons = Astronomy.Seasons(year);
   const seasonEvents: { t: Astronomy.AstroTime; title: string }[] = [
-    { t: seasons.mar_equinox, title: "March equinox" },
-    { t: seasons.jun_solstice, title: "June solstice" },
-    { t: seasons.sep_equinox, title: "September equinox" },
-    { t: seasons.dec_solstice, title: "December solstice" },
+    { t: seasons.mar_equinox, title: "Equinox" },
+    { t: seasons.jun_solstice, title: "Solstice" },
+    { t: seasons.sep_equinox, title: "Equinox" },
+    { t: seasons.dec_solstice, title: "Solstice" },
   ];
   for (const ev of seasonEvents) {
     rows.push({ at: ev.t.date.toISOString(), title: ev.title });

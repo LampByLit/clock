@@ -78,6 +78,17 @@ function isRimAstro(title: string): boolean {
   return !/\b(first|last)\s+quarter\b/i.test(title);
 }
 
+function rimAstroTitle(title: string): string {
+  const m = title.match(
+    /^(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+(equinox|solstice)$/i,
+  );
+  if (m) {
+    const word = m[1]!;
+    return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+  }
+  return title;
+}
+
 /** Holidays + news — parallel to the spoke. */
 function drawParallelBand(
   ctx: CanvasRenderingContext2D,
@@ -145,7 +156,7 @@ function drawAstroBand(
   for (const ev of visible) {
     drawLine(
       ctx,
-      ev.title,
+      rimAstroTitle(ev.title),
       0,
       y,
       maxW,
