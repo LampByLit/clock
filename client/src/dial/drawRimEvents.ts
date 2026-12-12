@@ -2,8 +2,8 @@ import type { DialEvent } from "./types";
 import { LIME_DIM } from "./colors";
 
 export const RIM_NEWS_DWELL_MS = 16_000;
-/** Fraction of each dwell spent easing in/out (overlap = crossfade). */
-export const NEWS_CROSSFADE_FRAC = 0.34;
+/** Ease-in at the start of each dwell only (avoids end+start double-fade glitch). */
+export const NEWS_CROSSFADE_FRAC = 0.28;
 
 const NEWS_SIZE = 13.5;
 const NEWS_LINE_STEP = 15;
@@ -65,9 +65,18 @@ function drawLine(
   ctx.restore();
 }
 
-function smoothstep(t: number): number {
+function smootherstep(t: number): number {
   const x = Math.max(0, Math.min(1, t));
-  return x * x * (3 - 2 * x);
+  return x * x * x * (x * (x * 6 - 15) + 10);
+}
+
+/** True while the rim news crossfade should run at display refresh rate. */
+export function rimNewsAnimating(rimPhaseMs: number, headlineCount: number): boolean {
+  const slots = Math.max(1, Math.ceil(headlineCount / 2));
+  if (slots <= 1) return false;
+  const phase = rimPhaseMs / RIM_NEWS_DWELL_MS;
+  const u = phase - Math.floor(phase);
+  return u < NEWS_CROSSFADE_FRAC;
 }
 
 function newsPairAt(news: DialEvent[], slotIdx: number, slots: number): DialEvent[] {
@@ -75,53 +84,54 @@ function newsPairAt(news: DialEvent[], slotIdx: number, slots: number): DialEven
   return pair.length ? pair : news.slice(0, 2);
 }
 
-type NewsFadeState = {
-  primary: string[];
-  primaryAlpha: number;
-  secondary: string[];
-  secondaryAlpha: number;
+type NewsBlend = {
+  outgoing: string[];
+  incoming: string[];
+  outAlpha: number;
+  inAlpha: number;
 };
 
-function newsFadeState(news: DialEvent[], rimPhaseMs: number): NewsFadeState | null {
+function newsBlend(news: DialEvent[], rimPhaseMs: number): NewsBlend | null {
   if (!news.length) return null;
   const slots = Math.max(1, Math.ceil(news.length / 2));
-  const slotIdx = Math.floor(rimPhaseMs / RIM_NEWS_DWELL_MS) % slots;
-  const phase =
-    (rimPhaseMs % RIM_NEWS_DWELL_MS) / RIM_NEWS_DWELL_MS;
+  const cycle = rimPhaseMs / RIM_NEWS_DWELL_MS;
+  const slotIdx = ((Math.floor(cycle) % slots) + slots) % slots;
+  const u = cycle - Math.floor(cycle);
 
-  const current = newsPairAt(news, slotIdx, slots).map((e) => e.title);
+  const incoming = newsPairAt(news, slotIdx, slots).map((e) => e.title);
 
   if (slots <= 1) {
-    return { primary: current, primaryAlpha: 1, secondary: [], secondaryAlpha: 0 };
+    return { outgoing: [], incoming, outAlpha: 0, inAlpha: 1 };
   }
 
-  const prev = newsPairAt(news, (slotIdx - 1 + slots) % slots, slots).map(
-    (e) => e.title,
+  if (u < NEWS_CROSSFADE_FRAC) {
+    const t = smootherstep(u / NEWS_CROSSFADE_FRAC);
+    const outgoing = newsPairAt(
+      news,
+      (slotIdx - 1 + slots) % slots,
+      slots,
+    ).map((e) => e.title);
+    return { outgoing, incoming, outAlpha: 1 - t, inAlpha: t };
+  }
+
+  return { outgoing: [], incoming, outAlpha: 0, inAlpha: 1 };
+}
+
+function titlesToBlocks(
+  ctx: CanvasRenderingContext2D,
+  titles: string[],
+  radialWidth: number,
+): string[][] {
+  return titles.map((t) => wrapTitleLines(ctx, t, radialWidth, NEWS_SIZE));
+}
+
+function blocksHeight(blocks: string[][]): number {
+  if (!blocks.length) return 0;
+  const totalLines = blocks.reduce((n, b) => n + b.length, 0);
+  const gapCount = Math.max(0, blocks.length - 1);
+  return (
+    totalLines * NEWS_LINE_STEP + gapCount * NEWS_HEADLINE_GAP - NEWS_LINE_STEP
   );
-  const next = newsPairAt(news, (slotIdx + 1) % slots, slots).map(
-    (e) => e.title,
-  );
-
-  if (phase < NEWS_CROSSFADE_FRAC) {
-    const t = smoothstep(phase / NEWS_CROSSFADE_FRAC);
-    return {
-      primary: current,
-      primaryAlpha: t,
-      secondary: prev,
-      secondaryAlpha: 1 - t,
-    };
-  }
-  if (phase > 1 - NEWS_CROSSFADE_FRAC) {
-    const t = smoothstep((phase - (1 - NEWS_CROSSFADE_FRAC)) / NEWS_CROSSFADE_FRAC);
-    return {
-      primary: current,
-      primaryAlpha: 1 - t,
-      secondary: next,
-      secondaryAlpha: t,
-    };
-  }
-
-  return { primary: current, primaryAlpha: 1, secondary: [], secondaryAlpha: 0 };
 }
 
 function spokeFlip(spokeAngle: number): boolean {
@@ -203,35 +213,66 @@ function drawParallelBand(
   ctx.restore();
 }
 
-/** Headlines along the spoke — fixed size, wrap within the news band width. */
+function paintNewsBlocks(
+  ctx: CanvasRenderingContext2D,
+  blocks: string[][],
+  anchorX: number,
+  startY: number,
+  alpha: number,
+) {
+  if (!blocks.length || alpha <= 0.002) return;
+  ctx.globalAlpha = alpha;
+  let y = startY;
+  for (let b = 0; b < blocks.length; b++) {
+    for (const ln of blocks[b]!) {
+      ctx.fillText(ln, anchorX, y);
+      y += NEWS_LINE_STEP;
+    }
+    if (b < blocks.length - 1) y += NEWS_HEADLINE_GAP;
+  }
+}
+
+/** Headlines along the spoke — one transform, shared vertical anchor when crossfading. */
 function drawNewsBand(
   ctx: CanvasRenderingContext2D,
-  titles: string[],
+  blend: NewsBlend,
   rimInner: number,
   rimOuter: number,
   spokeAngle: number,
-  alpha = 1,
 ) {
-  if (!titles.length || alpha <= 0.002) return;
+  const { outgoing, incoming, outAlpha, inAlpha } = blend;
+  if (
+    (!outgoing.length && !incoming.length) ||
+    (outAlpha <= 0.002 && inAlpha <= 0.002)
+  ) {
+    return;
+  }
 
   const radialWidth = Math.max(100, rimOuter - rimInner);
   const flip = spokeFlip(spokeAngle);
   const family = '"Inter", sans-serif';
 
-  const blocks: string[][] = titles.map((t) =>
-    wrapTitleLines(ctx, t, radialWidth, NEWS_SIZE),
+  const outBlocks = outgoing.length
+    ? titlesToBlocks(ctx, outgoing, radialWidth)
+    : [];
+  const inBlocks = incoming.length
+    ? titlesToBlocks(ctx, incoming, radialWidth)
+    : [];
+
+  const maxH = Math.max(
+    blocksHeight(outBlocks),
+    blocksHeight(inBlocks),
+    NEWS_LINE_STEP,
   );
-  const totalLines = blocks.reduce((n, b) => n + b.length, 0);
-  const gapCount = Math.max(0, blocks.length - 1);
-  const totalHeight =
-    totalLines * NEWS_LINE_STEP +
-    gapCount * NEWS_HEADLINE_GAP -
-    NEWS_LINE_STEP;
+  const outH = blocksHeight(outBlocks);
+  const inH = blocksHeight(inBlocks);
+  const bandTop = -maxH / 2 + NEWS_LINE_STEP / 2;
+  const outY = bandTop + (maxH - outH) / 2;
+  const inY = bandTop + (maxH - inH) / 2;
 
   ctx.save();
   ctx.translate(rimInner, 0);
   if (flip) ctx.rotate(Math.PI);
-  ctx.globalAlpha = alpha;
 
   ctx.font = `400 ${NEWS_SIZE}px ${family}`;
   ctx.fillStyle = "rgba(255,255,255,0.82)";
@@ -239,16 +280,8 @@ function drawNewsBand(
   ctx.textAlign = flip ? "right" : "left";
   const anchorX = flip ? radialWidth : 0;
 
-  let y = -totalHeight / 2 + NEWS_LINE_STEP / 2;
-
-  for (let b = 0; b < blocks.length; b++) {
-    const lines = blocks[b]!;
-    for (const ln of lines) {
-      ctx.fillText(ln, anchorX, y);
-      y += NEWS_LINE_STEP;
-    }
-    if (b < blocks.length - 1) y += NEWS_HEADLINE_GAP;
-  }
+  paintNewsBlocks(ctx, outBlocks, anchorX, outY, outAlpha);
+  paintNewsBlocks(ctx, inBlocks, anchorX, inY, inAlpha);
 
   ctx.restore();
 }
@@ -317,38 +350,20 @@ export function drawRimEvents(
     news = [...leadingNews];
   }
 
-  const fade = newsFadeState([...news], rimPhaseMs);
+  const blend = newsBlend([...news], rimPhaseMs);
 
   if (astro.length) {
     drawAstroBand(ctx, astro, radii.astroRadius, daysInYear, spokeAngle);
   }
 
-  if (fade) {
-    const band = {
-      inner: radii.newsInner,
-      outer: radii.newsOuter,
-      spoke: spokeAngle,
-    };
-    if (fade.secondaryAlpha > 0 && fade.secondary.length) {
-      drawNewsBand(
-        ctx,
-        fade.secondary,
-        band.inner,
-        band.outer,
-        band.spoke,
-        fade.secondaryAlpha,
-      );
-    }
-    if (fade.primaryAlpha > 0 && fade.primary.length) {
-      drawNewsBand(
-        ctx,
-        fade.primary,
-        band.inner,
-        band.outer,
-        band.spoke,
-        fade.primaryAlpha,
-      );
-    }
+  if (blend) {
+    drawNewsBand(
+      ctx,
+      blend,
+      radii.newsInner,
+      radii.newsOuter,
+      spokeAngle,
+    );
   }
 
   if (holidays.length) {
