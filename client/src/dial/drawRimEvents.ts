@@ -79,7 +79,7 @@ export function rimNewsAnimating(rimPhaseMs: number, headlineCount: number): boo
   return u < NEWS_CROSSFADE_FRAC;
 }
 
-function newsPairAt(news: DialEvent[], slotIdx: number, slots: number): DialEvent[] {
+function newsPairAt(news: DialEvent[], slotIdx: number, _slots: number): DialEvent[] {
   const pair = news.slice(slotIdx * 2, slotIdx * 2 + 2);
   return pair.length ? pair : news.slice(0, 2);
 }
@@ -91,7 +91,7 @@ type NewsBlend = {
   inAlpha: number;
 };
 
-function newsBlend(news: DialEvent[], rimPhaseMs: number): NewsBlend | null {
+export function newsBlend(news: DialEvent[], rimPhaseMs: number): NewsBlend | null {
   if (!news.length) return null;
   const slots = Math.max(1, Math.ceil(news.length / 2));
   const cycle = rimPhaseMs / RIM_NEWS_DWELL_MS;
@@ -379,4 +379,76 @@ export function drawRimEvents(
       HOLIDAY_LINE,
     );
   }
+}
+
+export const RIM_NEWS_TEXTURE = {
+  newsInner: 0.668,
+  newsOuter: 0.752,
+} as const;
+
+type NewsHit = { uuid: string; left: number; top: number; right: number; bottom: number };
+
+/** Bounding boxes in spoke-local texture units (origin at dial center, +x along spoke). */
+export function leadingNewsHitBoxes(
+  ctx: CanvasRenderingContext2D,
+  leadingNews: readonly DialEvent[],
+  rimPhaseMs: number,
+  texHalf: number,
+  spokeAngle: number,
+): NewsHit[] {
+  const blend = newsBlend([...leadingNews], rimPhaseMs);
+  if (!blend) return [];
+
+  const newsInner = texHalf * RIM_NEWS_TEXTURE.newsInner;
+  const newsOuter = texHalf * RIM_NEWS_TEXTURE.newsOuter;
+  const radialWidth = Math.max(100, newsOuter - newsInner);
+  const flip = spokeFlip(spokeAngle);
+
+  const byTitle = new Map<string, DialEvent>();
+  for (const ev of leadingNews) {
+    if (ev.uuid) byTitle.set(ev.title, ev);
+  }
+
+  const hits: NewsHit[] = [];
+  const addPair = (titles: string[], alpha: number) => {
+    if (alpha <= 0.08) return;
+    if (!titles.length) return;
+    const blocks = titlesToBlocks(ctx, titles, radialWidth);
+    const h = blocksHeight(blocks);
+    const bandTop = -h / 2 + NEWS_LINE_STEP / 2;
+    let y = bandTop;
+    for (let b = 0; b < blocks.length; b++) {
+      const title = titles[b];
+      const ev = title ? byTitle.get(title) : undefined;
+      const uuid = ev?.uuid;
+      if (uuid) {
+        let maxW = 0;
+        for (const ln of blocks[b]!) {
+          ctx.font = `400 ${NEWS_SIZE}px "Inter", sans-serif`;
+          maxW = Math.max(maxW, ctx.measureText(ln).width);
+        }
+        const top = y - NEWS_LINE_STEP / 2;
+        const bottom =
+          y +
+          (blocks[b]!.length - 1) * NEWS_LINE_STEP +
+          NEWS_LINE_STEP / 2;
+        const w = Math.min(radialWidth, maxW + 4);
+        const left = flip ? newsOuter - w : newsInner;
+        const right = flip ? newsOuter : newsInner + w;
+        hits.push({
+          uuid,
+          left,
+          top,
+          right,
+          bottom,
+        });
+      }
+      y += blocks[b]!.length * NEWS_LINE_STEP;
+      if (b < blocks.length - 1) y += NEWS_HEADLINE_GAP;
+    }
+  };
+
+  addPair(blend.outgoing, blend.outAlpha);
+  addPair(blend.incoming, blend.inAlpha);
+  return hits;
 }

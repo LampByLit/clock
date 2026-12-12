@@ -52,6 +52,7 @@ export async function getDialEvents(
     pushEvent(byDate, key, {
       title: cleanNewsHeadline(n.title),
       kind: "news",
+      uuid: n.uuid,
     });
   }
 
@@ -79,6 +80,7 @@ export async function getDialEvents(
   const leadingNews: DialEvent[] = freshHeadlines.slice(0, 48).map((n) => ({
     title: cleanNewsHeadline(n.title),
     kind: "news" as const,
+    uuid: n.uuid,
   }));
 
   return {

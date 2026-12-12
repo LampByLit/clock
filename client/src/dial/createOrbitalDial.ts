@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { onMoonVisualReady } from "../moon/visual";
 import { onZodiacImagesReady, preloadZodiacImages } from "../zodiac/images";
 import { drawDialTexture, TEX_SIZE, type DialHud } from "./drawDial";
-import { rimNewsAnimating } from "./drawRimEvents";
+import { leadingNewsHitBoxes, rimNewsAnimating } from "./drawRimEvents";
 import type { DialEvent } from "./types";
 import { buildYearDays, todayKey, type YearDay } from "./yearDays";
 
@@ -85,6 +85,11 @@ const POST_FRAGMENT = `
 
 const RECENTER_LERP = 0.026;
 const TRACK_LERP = 0.09;
+const DRAG_GAIN = 0.0022;
+const WHEEL_VEL_GAIN = 0.0038;
+const SPIN_FRICTION = 4.2;
+const CLICK_MOVE_PX = 6;
+const TEX_PER_DISC = TEX_SIZE / 2 / DISC_RADIUS;
 
 export type OrbitalDialHandle = {
   dispose: () => void;
@@ -351,6 +356,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
 
   let currentRotation = 0;
   let targetRotation = 0;
+  let spinVelocity = 0;
 
   function focusToday(immediate = false) {
     const key = todayKey(now, timeZone);
@@ -369,8 +375,13 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
   let isDragging = false;
-  let isRecentering = false;
+  let dragMoved = false;
+  let isRecentering = true;
   let lastPointerY = 0;
+  let pointerDownX = 0;
+  let pointerDownY = 0;
+  let lastMoveTs = 0;
+  let hoveredNewsUuid: string | null = null;
   const webglElement = renderer.domElement;
 
   function getDateFromPointer(clientX: number, clientY: number) {
@@ -389,17 +400,85 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
     return days[index] ?? null;
   }
 
+  function discLocalFromPointer(clientX: number, clientY: number) {
+    pointer.x = (clientX / window.innerWidth) * 2 - 1;
+    pointer.y = -(clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObject(discMesh);
+    if (!hits.length) return null;
+    return discGroup.worldToLocal(hits[0]!.point.clone());
+  }
+
+  function newsUuidAtPointer(clientX: number, clientY: number): string | null {
+    if (!leadingNews.length) return null;
+    const local = discLocalFromPointer(clientX, clientY);
+    if (!local) return null;
+
+    const key = todayKey(now, timeZone);
+    const today = days[dayIndexByKey.get(key) ?? -1];
+    if (!today) return null;
+
+    const spokeAngle = today.angle;
+    const cos = Math.cos(-spokeAngle);
+    const sin = Math.sin(-spokeAngle);
+    const tx = local.x * TEX_PER_DISC;
+    const ty = local.y * TEX_PER_DISC;
+    const sx = tx * cos - ty * sin;
+    const sy = tx * sin + ty * cos;
+
+    const rimMs = performance.now();
+    const boxes = leadingNewsHitBoxes(
+      ctx,
+      leadingNews,
+      rimMs,
+      TEX_SIZE / 2,
+      spokeAngle,
+    );
+    const pad = 6;
+    for (const box of boxes) {
+      if (
+        sx >= box.left - pad &&
+        sx <= box.right + pad &&
+        sy >= box.top - pad &&
+        sy <= box.bottom + pad
+      ) {
+        return box.uuid;
+      }
+    }
+    return null;
+  }
+
   const onPointerDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
     isDragging = true;
+    dragMoved = false;
     isRecentering = false;
+    spinVelocity = 0;
+    pointerDownX = e.clientX;
+    pointerDownY = e.clientY;
     lastPointerY = e.clientY;
+    lastMoveTs = e.timeStamp;
     webglElement.setPointerCapture?.(e.pointerId);
   };
 
   const onPointerMove = (e: PointerEvent) => {
     if (isDragging) {
-      targetRotation -= (e.clientY - lastPointerY) * 0.0022;
+      const dy = e.clientY - lastPointerY;
+      if (
+        !dragMoved &&
+        Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY) >
+          CLICK_MOVE_PX
+      ) {
+        dragMoved = true;
+      }
+      const dtMs = Math.max(4, e.timeStamp - lastMoveTs);
+      const delta = -dy * DRAG_GAIN;
+      currentRotation += delta;
+      targetRotation = currentRotation;
+      const instVel = delta / (dtMs / 1000);
+      spinVelocity = spinVelocity * 0.35 + instVel * 0.65;
       lastPointerY = e.clientY;
+      lastMoveTs = e.timeStamp;
       return;
     }
     const hit = getDateFromPointer(e.clientX, e.clientY);
@@ -408,24 +487,47 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
       hoveredKey = nextKey;
       redrawDial();
     }
-    webglElement.style.cursor = hit ? "pointer" : "grab";
+    const newsUuid = newsUuidAtPointer(e.clientX, e.clientY);
+    if (newsUuid !== hoveredNewsUuid) {
+      hoveredNewsUuid = newsUuid;
+    }
+    webglElement.style.cursor = newsUuid
+      ? "pointer"
+      : hit
+        ? "pointer"
+        : "grab";
   };
 
   const onPointerUp = (e: PointerEvent) => {
+    const wasDragging = isDragging;
     isDragging = false;
-    isRecentering = true;
     try {
       webglElement.releasePointerCapture?.(e.pointerId);
     } catch {
       /* ok */
     }
-    focusToday();
+    if (
+      wasDragging &&
+      !dragMoved &&
+      e.button === 0
+    ) {
+      const uuid = newsUuidAtPointer(e.clientX, e.clientY);
+      if (uuid) {
+        window.open(
+          `/api/news/go?uuid=${encodeURIComponent(uuid)}`,
+          "_blank",
+          "noopener,noreferrer",
+        );
+        spinVelocity = 0;
+        return;
+      }
+    }
   };
 
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
-    targetRotation -= e.deltaY * 0.00085;
-    isRecentering = true;
+    isRecentering = false;
+    spinVelocity -= e.deltaY * WHEEL_VEL_GAIN;
   };
 
   const onResize = () => {
@@ -477,15 +579,26 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
       redrawDial();
     }
 
-    if (!isDragging) {
+    const dt = Math.min(0.05, clock.getDelta());
+
+    if (isDragging) {
+      currentRotation += (targetRotation - currentRotation) * TRACK_LERP;
+    } else if (Math.abs(spinVelocity) > 0.015) {
+      currentRotation += spinVelocity * dt;
+      targetRotation = currentRotation;
+      spinVelocity *= Math.exp(-SPIN_FRICTION * dt);
+    } else {
+      spinVelocity = 0;
+      if (!isRecentering) {
+        isRecentering = true;
+        focusToday();
+      }
       focusToday();
       const delta = Math.abs(targetRotation - currentRotation);
       const lerp =
         isRecentering && delta > 0.004 ? RECENTER_LERP : TRACK_LERP;
       currentRotation += (targetRotation - currentRotation) * lerp;
       if (isRecentering && delta < 0.004) isRecentering = false;
-    } else {
-      currentRotation += (targetRotation - currentRotation) * TRACK_LERP;
     }
 
     if (syncCalendarIfYearChanged()) redrawDial();
