@@ -11,6 +11,9 @@ const KIND_RANK: Record<DialEvent["kind"], number> = {
   news: 2,
 };
 
+/** Headlines older than this are not shown on today's rotating rim band. */
+const LEADING_NEWS_MAX_AGE_DAYS = 14;
+
 function pushEvent(
   byDate: Record<string, DialEvent[]>,
   dateKey: string,
@@ -28,8 +31,6 @@ export async function getDialEvents(
   timeZone: string,
   country: string | null,
 ): Promise<DialEventsPayload> {
-  await getWorldHeadlines().catch(() => ({ fetchedAt: "", items: [] }));
-
   const year = yearInZone(timeZone);
   const byDate: Record<string, DialEvent[]> = {};
 
@@ -58,18 +59,24 @@ export async function getDialEvents(
   for (const key of Object.keys(byDate)) {
     const sorted = sortDay(byDate[key]!);
     const keep: DialEvent[] = [];
-    let news = 0;
+    let newsOnDay = 0;
     for (const ev of sorted) {
       if (ev.kind === "news") {
-        if (news >= MAX_NEWS_PER_DAY) continue;
-        news += 1;
+        if (newsOnDay >= MAX_NEWS_PER_DAY) continue;
+        newsOnDay += 1;
       }
       keep.push(ev);
     }
     byDate[key] = keep;
   }
 
-  const leadingNews: DialEvent[] = news.items.slice(0, 48).map((n) => ({
+  const leadingCutoff =
+    Date.now() - LEADING_NEWS_MAX_AGE_DAYS * 86_400_000;
+  const freshHeadlines = news.items.filter(
+    (n) => new Date(n.publishedAt).getTime() >= leadingCutoff,
+  );
+
+  const leadingNews: DialEvent[] = freshHeadlines.slice(0, 48).map((n) => ({
     title: cleanNewsHeadline(n.title),
     kind: "news" as const,
   }));

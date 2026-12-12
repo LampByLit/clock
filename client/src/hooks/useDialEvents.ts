@@ -27,7 +27,7 @@ export type DialEventsState = {
 export function useDialEvents(
   timeZone: string,
   country: string | null,
-  pollMs = 15 * 60_000,
+  pollMs = 10 * 60_000,
 ): DialEventsState {
   const [byDate, setByDate] = useState<Record<string, DialEvent[]>>({});
   const [leadingNews, setLeadingNews] = useState<DialEvent[]>([]);

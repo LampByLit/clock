@@ -9,6 +9,7 @@ const STALE_MS = 2 * 60 * 60 * 1000;
 const TOPICS = ["world", "politics", "business"] as const;
 const PAGES_PER_TOPIC = 12;
 const LOOKBACK_DAYS = 21;
+const MAX_NEWS_ITEMS = 360;
 
 function apiKey(): string | null {
   const k = process.env.FREENEWS_API_KEY?.trim();
@@ -26,6 +27,21 @@ async function readCache(): Promise<NewsCacheFile | null> {
   } catch {
     return null;
   }
+}
+
+/** Drop aged headlines so the on-disk file stays bounded. */
+export function trimHeadlineItems(
+  items: NewsHeadline[],
+  maxAgeDays = LOOKBACK_DAYS,
+): NewsHeadline[] {
+  const cutoff = Date.now() - maxAgeDays * 86_400_000;
+  return items
+    .filter((i) => new Date(i.publishedAt).getTime() >= cutoff)
+    .sort(
+      (a, b) =>
+        new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime(),
+    )
+    .slice(0, MAX_NEWS_ITEMS);
 }
 
 async function writeCache(body: NewsCacheFile): Promise<void> {
@@ -88,6 +104,12 @@ export async function ingestWorldHeadlines(force = false): Promise<NewsCacheFile
     existing &&
     Date.now() - new Date(existing.fetchedAt).getTime() < STALE_MS
   ) {
+    const trimmed = trimHeadlineItems(existing.items);
+    if (trimmed.length !== existing.items.length) {
+      const next = { ...existing, items: trimmed };
+      await writeCache(next);
+      return next;
+    }
     return existing;
   }
 
@@ -121,7 +143,7 @@ export async function ingestWorldHeadlines(force = false): Promise<NewsCacheFile
 
   const body: NewsCacheFile = {
     fetchedAt: new Date().toISOString(),
-    items: merged,
+    items: trimHeadlineItems(merged),
   };
   await writeCache(body);
   return body;

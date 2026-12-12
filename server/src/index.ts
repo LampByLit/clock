@@ -9,6 +9,11 @@ import { nasaRouter } from "./routes/nasa.js";
 import { dialEventsRouter } from "./routes/dialEvents.js";
 import { createGeoHandler } from "./geo.js";
 import { warmEphemeris } from "./ephemeris/service.js";
+import { pruneAllDiskCaches } from "./cacheMaintenance.js";
+import { ingestWorldHeadlines } from "./dial-events/news.js";
+
+const NEWS_REFRESH_MS = 2 * 60 * 60 * 1000;
+const DISK_PRUNE_MS = 24 * 60 * 60 * 1000;
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const clientDist = path.resolve(__dirname, "../../client/dist");
@@ -41,4 +46,8 @@ app.get("*", (_req, res) => {
 app.listen(port, () => {
   console.log(`clock listening on ${port}`);
   warmEphemeris();
+  void pruneAllDiskCaches();
+  void ingestWorldHeadlines(false);
+  setInterval(() => void ingestWorldHeadlines(false), NEWS_REFRESH_MS);
+  setInterval(() => void pruneAllDiskCaches(), DISK_PRUNE_MS);
 });

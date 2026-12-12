@@ -20,7 +20,7 @@ router.get("/", async (req, res) => {
 
   try {
     const payload = await getDialEvents(tz, country);
-    res.setHeader("Cache-Control", "private, max-age=300");
+    res.setHeader("Cache-Control", "private, max-age=120");
     res.json(payload);
   } catch {
     res.status(502).json({ error: "dial events unavailable" });
