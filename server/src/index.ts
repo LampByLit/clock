@@ -7,7 +7,6 @@ import { ephemerisRouter } from "./routes/ephemeris.js";
 import { moonRouter } from "./routes/moon.js";
 import { nasaRouter } from "./routes/nasa.js";
 import { dialEventsRouter } from "./routes/dialEvents.js";
-import { newsRouter } from "./routes/news.js";
 import { createGeoHandler } from "./geo.js";
 import { warmEphemeris } from "./ephemeris/service.js";
 import { pruneAllDiskCaches } from "./cacheMaintenance.js";
@@ -35,7 +34,6 @@ app.use("/api/ephemeris", ephemerisRouter);
 app.use("/api/moon", moonRouter);
 app.use("/api/nasa", nasaRouter);
 app.use("/api/dial-events", dialEventsRouter);
-app.use("/api/news", newsRouter);
 
 app.use(express.static(clientDist));
 
