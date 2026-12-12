@@ -5,12 +5,12 @@ import { dialEventsCacheDir } from "./cache.js";
 
 export type AstroRow = { at: string; title: string };
 
-const QUARTER_LABEL = [
-  "New Moon",
-  "First quarter",
-  "Full Moon",
-  "Last quarter",
-] as const;
+const ASTRO_CACHE_VERSION = 3;
+
+const MOON_PHASE_TITLE: Partial<Record<number, string>> = {
+  0: "New Moon",
+  2: "Full Moon",
+};
 
 function cachePath(year: number): string {
   return path.join(dialEventsCacheDir(), "astro", `${year}.json`);
@@ -34,10 +34,10 @@ function buildAstroRows(year: number): AstroRow[] {
   const stop = new Date(Date.UTC(year + 1, 0, 15, 0, 0, 0));
   while (mq.time.date < stop) {
     if (mq.time.date.getUTCFullYear() === year) {
-      rows.push({
-        at: mq.time.date.toISOString(),
-        title: QUARTER_LABEL[mq.quarter]!,
-      });
+      const title = MOON_PHASE_TITLE[mq.quarter];
+      if (title) {
+        rows.push({ at: mq.time.date.toISOString(), title });
+      }
     }
     mq = Astronomy.NextMoonQuarter(mq);
   }
@@ -76,8 +76,18 @@ function buildAstroRows(year: number): AstroRow[] {
 export async function getAstroEvents(year: number): Promise<AstroRow[]> {
   try {
     const raw = await fs.readFile(cachePath(year), "utf8");
-    const parsed = JSON.parse(raw) as { year: number; items: AstroRow[] };
-    if (parsed.year === year && parsed.items?.length) return parsed.items;
+    const parsed = JSON.parse(raw) as {
+      version?: number;
+      year: number;
+      items: AstroRow[];
+    };
+    if (
+      parsed.year === year &&
+      parsed.version === ASTRO_CACHE_VERSION &&
+      parsed.items?.length
+    ) {
+      return parsed.items;
+    }
   } catch {
     /* build */
   }
@@ -86,7 +96,12 @@ export async function getAstroEvents(year: number): Promise<AstroRow[]> {
   await fs.mkdir(path.dirname(cachePath(year)), { recursive: true });
   await fs.writeFile(
     cachePath(year),
-    JSON.stringify({ year, fetchedAt: new Date().toISOString(), items }),
+    JSON.stringify({
+      version: ASTRO_CACHE_VERSION,
+      year,
+      fetchedAt: new Date().toISOString(),
+      items,
+    }),
     "utf8",
   );
   return items;

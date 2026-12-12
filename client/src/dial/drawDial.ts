@@ -83,8 +83,9 @@ export function drawDialTexture(
   const rDateDay = HALF * 0.616;
   const rimRadii = {
     astroRadius: HALF * 0.762,
-    newsInner: HALF * 0.818,
-    newsOuter: HALF * 0.905,
+    /** Along the today spoke: keep headlines beside the date column (visible in frame). */
+    newsInner: HALF * 0.598,
+    newsOuter: HALF * 0.712,
   };
 
   ctx.beginPath();
@@ -202,7 +203,6 @@ export function drawDialTexture(
         dayData.key,
         state.todayKey,
         state.leadingNews,
-        dayData.index,
       );
     }
 

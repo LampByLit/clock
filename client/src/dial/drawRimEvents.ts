@@ -3,17 +3,16 @@ import { LIME_DIM } from "./colors";
 
 export const RIM_NEWS_DWELL_MS = 12_000;
 
-const NEWS_BASE = 13.5;
-const NEWS_MIN = 10;
-const ASTRO_SIZE = 12.5;
-const ASTRO_LINE_STEP = 19;
-const ASTRO_RADIAL_STAGGER = 20;
-const HOLIDAY_BASE = 13;
+const NEWS_BASE = 15;
+const NEWS_MIN = 11;
+const ASTRO_BASE = 12.5;
+const ASTRO_MIN = 12.5;
+const HOLIDAY_BASE = 14;
 const LINE_STEP = 16;
 
 function chordWidth(radius: number, daysInYear: number): number {
   const angle = (2 * Math.PI) / daysInYear;
-  return 2 * radius * Math.sin(angle / 2) * 0.88;
+  return 2 * radius * Math.sin(angle / 2) * 0.92;
 }
 
 function fitFontSize(
@@ -42,6 +41,7 @@ function drawLine(
   align: CanvasTextAlign,
   base: number,
   min: number,
+  squash = true,
 ) {
   const size = fitFontSize(ctx, text, maxWidth, base, min);
   ctx.font = `400 ${size}px "Inter", sans-serif`;
@@ -50,7 +50,7 @@ function drawLine(
   ctx.fillStyle = color;
   const w = ctx.measureText(text).width;
   ctx.save();
-  if (w > maxWidth) {
+  if (squash && w > maxWidth) {
     ctx.translate(x, y);
     ctx.scale(maxWidth / w, 1);
     ctx.fillText(text, 0, 0);
@@ -74,78 +74,8 @@ function spokeFlip(spokeAngle: number): boolean {
   return half > Math.PI / 2 && half < (Math.PI * 3) / 2;
 }
 
-function astroSort(a: DialEvent, b: DialEvent): number {
-  const rank = (t: string) => {
-    const l = t.toLowerCase();
-    if (l.includes("solstice")) return 0;
-    if (l.includes("equinox")) return 1;
-    if (l.includes("opposition")) return 2;
-    if (l.includes("elongation")) return 3;
-    return 4;
-  };
-  return rank(a.title) - rank(b.title);
-}
-
-function splitTwoLines(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number,
-): string[] {
-  ctx.font = `400 ${ASTRO_SIZE}px "Inter", sans-serif`;
-  const words = text.split(/\s+/);
-  let line1 = "";
-  let i = 0;
-  for (; i < words.length; i++) {
-    const next = line1 ? `${line1} ${words[i]}` : words[i]!;
-    if (ctx.measureText(next).width > maxWidth && line1) break;
-    line1 = next;
-  }
-  const rest = words.slice(i).join(" ");
-  if (!rest) return [line1];
-  return [line1, rest];
-}
-
-/** Fixed 12.5px astro line; wrap to a second tangent line before scaling. */
-function drawAstroLine(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  x: number,
-  y: number,
-  maxWidth: number,
-) {
-  ctx.font = `400 ${ASTRO_SIZE}px "Inter", sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "rgba(210,255,140,0.88)";
-
-  if (ctx.measureText(text).width <= maxWidth) {
-    ctx.fillText(text, x, y);
-    return 1;
-  }
-
-  const lines = splitTwoLines(ctx, text, maxWidth);
-  if (lines.length === 2) {
-    ctx.fillText(lines[0]!, x, y - ASTRO_LINE_STEP / 2);
-    const w2 = ctx.measureText(lines[1]!).width;
-    if (w2 <= maxWidth) {
-      ctx.fillText(lines[1]!, x, y + ASTRO_LINE_STEP / 2);
-    } else {
-      ctx.save();
-      ctx.translate(x, y + ASTRO_LINE_STEP / 2);
-      ctx.scale(maxWidth / w2, 1);
-      ctx.fillText(lines[1]!, 0, 0);
-      ctx.restore();
-    }
-    return 2;
-  }
-
-  const w = ctx.measureText(text).width;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(maxWidth / w, 1);
-  ctx.fillText(text, 0, 0);
-  ctx.restore();
-  return 1;
+function isRimAstro(title: string): boolean {
+  return !/\b(first|last)\s+quarter\b/i.test(title);
 }
 
 /** Holidays + news — parallel to the spoke. */
@@ -158,7 +88,7 @@ function drawParallelBand(
 ) {
   if (!items.length) return;
 
-  const radialWidth = Math.max(120, rimOuter - rimInner);
+  const radialWidth = Math.max(160, rimOuter - rimInner);
   const flip = spokeFlip(spokeAngle);
 
   ctx.save();
@@ -173,31 +103,36 @@ function drawParallelBand(
     const color =
       ev.kind === "holiday" ? LIME_DIM : "rgba(255,255,255,0.84)";
     const base = ev.kind === "holiday" ? HOLIDAY_BASE : NEWS_BASE;
-    drawLine(ctx, ev.title, anchorX, y, radialWidth, color, align, base, NEWS_MIN);
+    drawLine(
+      ctx,
+      ev.title,
+      anchorX,
+      y,
+      radialWidth,
+      color,
+      align,
+      base,
+      NEWS_MIN,
+      false,
+    );
     y += LINE_STEP;
   }
 
   ctx.restore();
 }
 
-/**
- * Astro labels perpendicular to the spoke.
- * Alternate radius by day index to reduce overlap with neighbors; stack multiple
- * events on separate tangent lines (word-wrap within an event when needed).
- */
+/** Solstices, New/Full Moon, etc. — perpendicular to the spoke at a fixed radius. */
 function drawAstroBand(
   ctx: CanvasRenderingContext2D,
   items: DialEvent[],
-  baseRadius: number,
+  radius: number,
   daysInYear: number,
   spokeAngle: number,
-  dayIndex: number,
 ) {
-  if (!items.length) return;
+  const visible = items.filter((e) => isRimAstro(e.title));
+  if (!visible.length) return;
 
-  const tier = dayIndex % 2;
-  const radius = baseRadius + tier * ASTRO_RADIAL_STAGGER;
-  const maxW = chordWidth(radius, daysInYear);
+  const maxW = Math.max(64, chordWidth(radius, daysInYear) * 2.4);
   const flip = spokeFlip(spokeAngle);
 
   ctx.save();
@@ -205,12 +140,21 @@ function drawAstroBand(
   ctx.rotate(Math.PI / 2);
   if (flip) ctx.rotate(Math.PI);
 
-  const sorted = [...items].sort(astroSort);
-  let y = -((sorted.length - 1) * ASTRO_LINE_STEP) / 2;
+  let y = -((visible.length - 1) * (LINE_STEP - 1)) / 2;
 
-  for (const ev of sorted) {
-    const linesUsed = drawAstroLine(ctx, ev.title, 0, y, maxW);
-    y += ASTRO_LINE_STEP * linesUsed;
+  for (const ev of visible) {
+    drawLine(
+      ctx,
+      ev.title,
+      0,
+      y,
+      maxW,
+      "rgba(210,255,140,0.88)",
+      "center",
+      ASTRO_BASE,
+      ASTRO_MIN,
+    );
+    y += LINE_STEP - 1;
   }
 
   ctx.restore();
@@ -230,7 +174,6 @@ export function drawRimEvents(
   dayKey: string,
   todayKey: string,
   leadingNews: readonly DialEvent[],
-  dayIndex: number,
 ) {
   const holidays = events.filter((e) => e.kind === "holiday");
   const astro = events.filter((e) => e.kind === "astro");
@@ -243,14 +186,7 @@ export function drawRimEvents(
   const newsPair = pickNewsPair([...news], rimPhaseMs);
 
   if (astro.length) {
-    drawAstroBand(
-      ctx,
-      astro,
-      radii.astroRadius,
-      daysInYear,
-      spokeAngle,
-      dayIndex,
-    );
+    drawAstroBand(ctx, astro, radii.astroRadius, daysInYear, spokeAngle);
   }
 
   if (holidays.length || newsPair.length) {

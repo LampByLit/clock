@@ -1,6 +1,23 @@
 import { useEffect, useState } from "react";
 import type { DialEvent } from "../dial/types";
 
+function dropQuarterMoonEvents(
+  byDate: Record<string, DialEvent[]>,
+): Record<string, DialEvent[]> {
+  const out: Record<string, DialEvent[]> = {};
+  for (const [key, list] of Object.entries(byDate)) {
+    const kept = list.filter(
+      (e) =>
+        !(
+          e.kind === "astro" &&
+          /\b(first|last)\s+quarter\b/i.test(e.title)
+        ),
+    );
+    if (kept.length) out[key] = kept;
+  }
+  return out;
+}
+
 export type DialEventsState = {
   byDate: Record<string, DialEvent[]>;
   leadingNews: DialEvent[];
@@ -32,7 +49,7 @@ export function useDialEvents(
         })
         .then((payload) => {
           if (cancelled) return;
-          setByDate(payload.byDate ?? {});
+          setByDate(dropQuarterMoonEvents(payload.byDate ?? {}));
           setLeadingNews(payload.leadingNews ?? []);
           setLoading(false);
         })
