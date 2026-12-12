@@ -1,7 +1,9 @@
 import type { DialEvent } from "./types";
 import { LIME_DIM } from "./colors";
 
-export const RIM_NEWS_DWELL_MS = 12_000;
+export const RIM_NEWS_DWELL_MS = 16_000;
+/** Fraction of each dwell spent easing in/out (overlap = crossfade). */
+export const NEWS_CROSSFADE_FRAC = 0.34;
 
 const NEWS_SIZE = 13.5;
 const NEWS_LINE_STEP = 15;
@@ -63,13 +65,63 @@ function drawLine(
   ctx.restore();
 }
 
-function pickNewsPair(news: DialEvent[], rimPhaseMs: number): DialEvent[] {
-  if (news.length === 0) return [];
-  if (news.length === 1) return news;
-  const slots = Math.max(1, Math.ceil(news.length / 2));
-  const idx = Math.floor(rimPhaseMs / RIM_NEWS_DWELL_MS) % slots;
-  const pair = news.slice(idx * 2, idx * 2 + 2);
+function smoothstep(t: number): number {
+  const x = Math.max(0, Math.min(1, t));
+  return x * x * (3 - 2 * x);
+}
+
+function newsPairAt(news: DialEvent[], slotIdx: number, slots: number): DialEvent[] {
+  const pair = news.slice(slotIdx * 2, slotIdx * 2 + 2);
   return pair.length ? pair : news.slice(0, 2);
+}
+
+type NewsFadeState = {
+  primary: string[];
+  primaryAlpha: number;
+  secondary: string[];
+  secondaryAlpha: number;
+};
+
+function newsFadeState(news: DialEvent[], rimPhaseMs: number): NewsFadeState | null {
+  if (!news.length) return null;
+  const slots = Math.max(1, Math.ceil(news.length / 2));
+  const slotIdx = Math.floor(rimPhaseMs / RIM_NEWS_DWELL_MS) % slots;
+  const phase =
+    (rimPhaseMs % RIM_NEWS_DWELL_MS) / RIM_NEWS_DWELL_MS;
+
+  const current = newsPairAt(news, slotIdx, slots).map((e) => e.title);
+
+  if (slots <= 1) {
+    return { primary: current, primaryAlpha: 1, secondary: [], secondaryAlpha: 0 };
+  }
+
+  const prev = newsPairAt(news, (slotIdx - 1 + slots) % slots, slots).map(
+    (e) => e.title,
+  );
+  const next = newsPairAt(news, (slotIdx + 1) % slots, slots).map(
+    (e) => e.title,
+  );
+
+  if (phase < NEWS_CROSSFADE_FRAC) {
+    const t = smoothstep(phase / NEWS_CROSSFADE_FRAC);
+    return {
+      primary: current,
+      primaryAlpha: t,
+      secondary: prev,
+      secondaryAlpha: 1 - t,
+    };
+  }
+  if (phase > 1 - NEWS_CROSSFADE_FRAC) {
+    const t = smoothstep((phase - (1 - NEWS_CROSSFADE_FRAC)) / NEWS_CROSSFADE_FRAC);
+    return {
+      primary: current,
+      primaryAlpha: 1 - t,
+      secondary: next,
+      secondaryAlpha: t,
+    };
+  }
+
+  return { primary: current, primaryAlpha: 1, secondary: [], secondaryAlpha: 0 };
 }
 
 function spokeFlip(spokeAngle: number): boolean {
@@ -158,8 +210,9 @@ function drawNewsBand(
   rimInner: number,
   rimOuter: number,
   spokeAngle: number,
+  alpha = 1,
 ) {
-  if (!titles.length) return;
+  if (!titles.length || alpha <= 0.002) return;
 
   const radialWidth = Math.max(100, rimOuter - rimInner);
   const flip = spokeFlip(spokeAngle);
@@ -178,6 +231,7 @@ function drawNewsBand(
   ctx.save();
   ctx.translate(rimInner, 0);
   if (flip) ctx.rotate(Math.PI);
+  ctx.globalAlpha = alpha;
 
   ctx.font = `400 ${NEWS_SIZE}px ${family}`;
   ctx.fillStyle = "rgba(255,255,255,0.82)";
@@ -263,20 +317,38 @@ export function drawRimEvents(
     news = [...leadingNews];
   }
 
-  const newsPair = pickNewsPair([...news], rimPhaseMs);
+  const fade = newsFadeState([...news], rimPhaseMs);
 
   if (astro.length) {
     drawAstroBand(ctx, astro, radii.astroRadius, daysInYear, spokeAngle);
   }
 
-  if (newsPair.length) {
-    drawNewsBand(
-      ctx,
-      newsPair.map((e) => e.title),
-      radii.newsInner,
-      radii.newsOuter,
-      spokeAngle,
-    );
+  if (fade) {
+    const band = {
+      inner: radii.newsInner,
+      outer: radii.newsOuter,
+      spoke: spokeAngle,
+    };
+    if (fade.secondaryAlpha > 0 && fade.secondary.length) {
+      drawNewsBand(
+        ctx,
+        fade.secondary,
+        band.inner,
+        band.outer,
+        band.spoke,
+        fade.secondaryAlpha,
+      );
+    }
+    if (fade.primaryAlpha > 0 && fade.primary.length) {
+      drawNewsBand(
+        ctx,
+        fade.primary,
+        band.inner,
+        band.outer,
+        band.spoke,
+        fade.primaryAlpha,
+      );
+    }
   }
 
   if (holidays.length) {

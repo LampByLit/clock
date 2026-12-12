@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { onMoonVisualReady } from "../moon/visual";
 import { onZodiacImagesReady, preloadZodiacImages } from "../zodiac/images";
 import { drawDialTexture, TEX_SIZE, type DialHud } from "./drawDial";
+import { NEWS_CROSSFADE_FRAC, RIM_NEWS_DWELL_MS } from "./drawRimEvents";
 import type { DialEvent } from "./types";
 import { buildYearDays, todayKey, type YearDay } from "./yearDays";
 
@@ -152,7 +153,7 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
       earthDistanceAu,
       hud,
       eventsByDate,
-      rimPhaseMs: now.getTime(),
+      rimPhaseMs: performance.now(),
       leadingNews,
     });
     dialTexture.needsUpdate = true;
@@ -460,9 +461,32 @@ export function createOrbitalDial(container: HTMLElement): OrbitalDialHandle {
     return true;
   }
 
+  let lastNewsFadeBucket = -1;
+  let newsWasCrossfading = false;
+
   const animate = () => {
     frame = requestAnimationFrame(animate);
     const elapsed = clock.getElapsedTime();
+    const rimMs = performance.now();
+    const rimPhase =
+      (rimMs % RIM_NEWS_DWELL_MS) / RIM_NEWS_DWELL_MS;
+    const newsCrossfading =
+      rimPhase < NEWS_CROSSFADE_FRAC ||
+      rimPhase > 1 - NEWS_CROSSFADE_FRAC;
+    if (newsCrossfading) {
+      const bucket = Math.floor(rimMs / 45);
+      if (bucket !== lastNewsFadeBucket) {
+        lastNewsFadeBucket = bucket;
+        redrawDial();
+      }
+      newsWasCrossfading = true;
+    } else {
+      lastNewsFadeBucket = -1;
+      if (newsWasCrossfading) {
+        newsWasCrossfading = false;
+        redrawDial();
+      }
+    }
 
     if (!isDragging) {
       focusToday();
