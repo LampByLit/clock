@@ -3,12 +3,15 @@ import { LIME_DIM } from "./colors";
 
 export const RIM_NEWS_DWELL_MS = 12_000;
 
-const NEWS_BASE = 15;
-const NEWS_MIN = 11;
+const NEWS_BASE = 10.5;
+const NEWS_MIN = 9;
+const NEWS_LINE = 12;
+const HOLIDAY_BASE = 13;
+const HOLIDAY_MIN = 10.5;
+const HOLIDAY_LINE = 15;
 const ASTRO_BASE = 12.5;
 const ASTRO_MIN = 12.5;
-const HOLIDAY_BASE = 14;
-const LINE_STEP = 16;
+const ASTRO_LINE = 16;
 
 function chordWidth(radius: number, daysInYear: number): number {
   const angle = (2 * Math.PI) / daysInYear;
@@ -89,17 +92,21 @@ function rimAstroTitle(title: string): string {
   return title;
 }
 
-/** Holidays + news — parallel to the spoke. */
+/** Labels parallel to the spoke between rimInner and rimOuter. */
 function drawParallelBand(
   ctx: CanvasRenderingContext2D,
-  items: DialEvent[],
+  titles: string[],
   rimInner: number,
   rimOuter: number,
   spokeAngle: number,
+  color: string,
+  base: number,
+  min: number,
+  lineStep: number,
 ) {
-  if (!items.length) return;
+  if (!titles.length) return;
 
-  const radialWidth = Math.max(160, rimOuter - rimInner);
+  const radialWidth = Math.max(100, rimOuter - rimInner);
   const flip = spokeFlip(spokeAngle);
 
   ctx.save();
@@ -108,25 +115,11 @@ function drawParallelBand(
 
   const align: CanvasTextAlign = flip ? "right" : "left";
   const anchorX = flip ? radialWidth : 0;
-  let y = -((items.length - 1) * LINE_STEP) / 2;
+  let y = -((titles.length - 1) * lineStep) / 2;
 
-  for (const ev of items) {
-    const color =
-      ev.kind === "holiday" ? LIME_DIM : "rgba(255,255,255,0.84)";
-    const base = ev.kind === "holiday" ? HOLIDAY_BASE : NEWS_BASE;
-    drawLine(
-      ctx,
-      ev.title,
-      anchorX,
-      y,
-      radialWidth,
-      color,
-      align,
-      base,
-      NEWS_MIN,
-      false,
-    );
-    y += LINE_STEP;
+  for (const text of titles) {
+    drawLine(ctx, text, anchorX, y, radialWidth, color, align, base, min, true);
+    y += lineStep;
   }
 
   ctx.restore();
@@ -151,7 +144,7 @@ function drawAstroBand(
   ctx.rotate(Math.PI / 2);
   if (flip) ctx.rotate(Math.PI);
 
-  let y = -((visible.length - 1) * (LINE_STEP - 1)) / 2;
+  let y = -((visible.length - 1) * (ASTRO_LINE - 1)) / 2;
 
   for (const ev of visible) {
     drawLine(
@@ -165,7 +158,7 @@ function drawAstroBand(
       ASTRO_BASE,
       ASTRO_MIN,
     );
-    y += LINE_STEP - 1;
+    y += ASTRO_LINE - 1;
   }
 
   ctx.restore();
@@ -178,6 +171,8 @@ export function drawRimEvents(
     astroRadius: number;
     newsInner: number;
     newsOuter: number;
+    holidayInner: number;
+    holidayOuter: number;
   },
   spokeAngle: number,
   daysInYear: number,
@@ -200,13 +195,31 @@ export function drawRimEvents(
     drawAstroBand(ctx, astro, radii.astroRadius, daysInYear, spokeAngle);
   }
 
-  if (holidays.length || newsPair.length) {
+  if (newsPair.length) {
     drawParallelBand(
       ctx,
-      [...holidays, ...newsPair],
+      newsPair.map((e) => e.title),
       radii.newsInner,
       radii.newsOuter,
       spokeAngle,
+      "rgba(255,255,255,0.78)",
+      NEWS_BASE,
+      NEWS_MIN,
+      NEWS_LINE,
+    );
+  }
+
+  if (holidays.length) {
+    drawParallelBand(
+      ctx,
+      holidays.map((e) => e.title),
+      radii.holidayInner,
+      radii.holidayOuter,
+      spokeAngle,
+      LIME_DIM,
+      HOLIDAY_BASE,
+      HOLIDAY_MIN,
+      HOLIDAY_LINE,
     );
   }
 }

@@ -83,9 +83,11 @@ export function drawDialTexture(
   const rDateDay = HALF * 0.616;
   const rimRadii = {
     astroRadius: HALF * 0.762,
-    /** Along the today spoke: keep headlines beside the date column (visible in frame). */
-    newsInner: HALF * 0.598,
-    newsOuter: HALF * 0.712,
+    /** Past weekday column (rDateDay 0.616); inward of the old 0.82–0.90 band. */
+    newsInner: HALF * 0.668,
+    newsOuter: HALF * 0.752,
+    holidayInner: HALF * 0.768,
+    holidayOuter: HALF * 0.848,
   };
 
   ctx.beginPath();
