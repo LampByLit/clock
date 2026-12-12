@@ -3,9 +3,9 @@ import { LIME_DIM } from "./colors";
 
 export const RIM_NEWS_DWELL_MS = 12_000;
 
-const NEWS_BASE = 10.5;
-const NEWS_MIN = 9;
-const NEWS_LINE = 12;
+const NEWS_SIZE = 13.5;
+const NEWS_LINE_STEP = 15;
+const NEWS_HEADLINE_GAP = 6;
 const HOLIDAY_BASE = 13;
 const HOLIDAY_MIN = 10.5;
 const HOLIDAY_LINE = 15;
@@ -81,6 +81,32 @@ function isRimAstro(title: string): boolean {
   return !/\b(first|last)\s+quarter\b/i.test(title);
 }
 
+function wrapTitleLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  fontSize: number,
+): string[] {
+  const family = '"Inter", sans-serif';
+  ctx.font = `400 ${fontSize}px ${family}`;
+  const words = text.split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+
+  const lines: string[] = [];
+  let line = "";
+  for (const word of words) {
+    const next = line ? `${line} ${word}` : word;
+    if (ctx.measureText(next).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = next;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
 function rimAstroTitle(title: string): string {
   const m = title.match(
     /^(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+(equinox|solstice)$/i,
@@ -120,6 +146,54 @@ function drawParallelBand(
   for (const text of titles) {
     drawLine(ctx, text, anchorX, y, radialWidth, color, align, base, min, true);
     y += lineStep;
+  }
+
+  ctx.restore();
+}
+
+/** Headlines along the spoke — fixed size, wrap within the news band width. */
+function drawNewsBand(
+  ctx: CanvasRenderingContext2D,
+  titles: string[],
+  rimInner: number,
+  rimOuter: number,
+  spokeAngle: number,
+) {
+  if (!titles.length) return;
+
+  const radialWidth = Math.max(100, rimOuter - rimInner);
+  const flip = spokeFlip(spokeAngle);
+  const family = '"Inter", sans-serif";
+
+  const blocks: string[][] = titles.map((t) =>
+    wrapTitleLines(ctx, t, radialWidth, NEWS_SIZE),
+  );
+  const totalLines = blocks.reduce((n, b) => n + b.length, 0);
+  const gapCount = Math.max(0, blocks.length - 1);
+  const totalHeight =
+    totalLines * NEWS_LINE_STEP +
+    gapCount * NEWS_HEADLINE_GAP -
+    NEWS_LINE_STEP;
+
+  ctx.save();
+  ctx.translate(rimInner, 0);
+  if (flip) ctx.rotate(Math.PI);
+
+  ctx.font = `400 ${NEWS_SIZE}px ${family}`;
+  ctx.fillStyle = "rgba(255,255,255,0.82)";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = flip ? "right" : "left";
+  const anchorX = flip ? radialWidth : 0;
+
+  let y = -totalHeight / 2 + NEWS_LINE_STEP / 2;
+
+  for (let b = 0; b < blocks.length; b++) {
+    const lines = blocks[b]!;
+    for (const ln of lines) {
+      ctx.fillText(ln, anchorX, y);
+      y += NEWS_LINE_STEP;
+    }
+    if (b < blocks.length - 1) y += NEWS_HEADLINE_GAP;
   }
 
   ctx.restore();
@@ -196,16 +270,12 @@ export function drawRimEvents(
   }
 
   if (newsPair.length) {
-    drawParallelBand(
+    drawNewsBand(
       ctx,
       newsPair.map((e) => e.title),
       radii.newsInner,
       radii.newsOuter,
       spokeAngle,
-      "rgba(255,255,255,0.78)",
-      NEWS_BASE,
-      NEWS_MIN,
-      NEWS_LINE,
     );
   }
 
